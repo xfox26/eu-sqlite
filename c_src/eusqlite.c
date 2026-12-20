@@ -44,21 +44,79 @@
 /* Per-thread diagnostic snapshot (RISK-042).
  * Copies sqlite3_errmsg() immediately so later calls on any handle
  * or closing the db never invalidates the returned pointer.
+ *
+ * On Windows, use native Win32 TLS (TlsAlloc/TlsGetValue/TlsSetValue) instead of
+ * _Thread_local so MinGW 'posix' toolchains (e.g. GitHub windows-latest GCC 15)
+ * never pull in libwinpthread-1.dll via emutls.
  */
-static _Thread_local int  tls_errcode = EUSQL_OK;
-static _Thread_local char tls_errmsg[EUSQL_ERRMSG_CAP];
+typedef struct {
+    int  errcode;
+    char errmsg[EUSQL_ERRMSG_CAP];
+} eusql_tls_t;
+
+#if defined(_WIN32)
+  static DWORD       g_tls_index = TLS_OUT_OF_INDEXES;
+  static eusql_tls_t g_tls_fallback;
+
+  BOOL WINAPI DllMain(HINSTANCE hinst, DWORD reason, LPVOID reserved) {
+      (void)hinst;
+      (void)reserved;
+      if (reason == DLL_PROCESS_ATTACH) {
+          g_tls_index = TlsAlloc();
+      } else if (reason == DLL_THREAD_DETACH) {
+          if (g_tls_index != TLS_OUT_OF_INDEXES) {
+              eusql_tls_t *p = (eusql_tls_t *)TlsGetValue(g_tls_index);
+              if (p != NULL) {
+                  HeapFree(GetProcessHeap(), 0, p);
+                  TlsSetValue(g_tls_index, NULL);
+              }
+          }
+      } else if (reason == DLL_PROCESS_DETACH) {
+          if (g_tls_index != TLS_OUT_OF_INDEXES) {
+              eusql_tls_t *p = (eusql_tls_t *)TlsGetValue(g_tls_index);
+              if (p != NULL) {
+                  HeapFree(GetProcessHeap(), 0, p);
+              }
+              TlsFree(g_tls_index);
+              g_tls_index = TLS_OUT_OF_INDEXES;
+          }
+      }
+      return TRUE;
+  }
+
+  static eusql_tls_t *eusql_tls(void) {
+      if (g_tls_index == TLS_OUT_OF_INDEXES) {
+          return &g_tls_fallback;
+      }
+      eusql_tls_t *p = (eusql_tls_t *)TlsGetValue(g_tls_index);
+      if (p == NULL) {
+          p = (eusql_tls_t *)HeapAlloc(GetProcessHeap(), HEAP_ZERO_MEMORY, sizeof(eusql_tls_t));
+          if (p == NULL) {
+              return &g_tls_fallback;
+          }
+          TlsSetValue(g_tls_index, p);
+      }
+      return p;
+  }
+#else
+  static _Thread_local eusql_tls_t g_tls_state;
+  static eusql_tls_t *eusql_tls(void) {
+      return &g_tls_state;
+  }
+#endif
 
 static void set_err(int code, const char *msg) {
-    tls_errcode = code;
+    eusql_tls_t *tls = eusql_tls();
+    tls->errcode = code;
     if (msg != NULL && msg[0] != '\0') {
         size_t len = strlen(msg);
         if (len >= EUSQL_ERRMSG_CAP) {
             len = EUSQL_ERRMSG_CAP - 1;
         }
-        memcpy(tls_errmsg, msg, len);
-        tls_errmsg[len] = '\0';
+        memcpy(tls->errmsg, msg, len);
+        tls->errmsg[len] = '\0';
     } else {
-        tls_errmsg[0] = '\0';
+        tls->errmsg[0] = '\0';
     }
 }
 
@@ -75,8 +133,9 @@ static void capture_db_err(sqlite3 *db, int rc) {
 }
 
 static void clear_err(void) {
-    tls_errcode = EUSQL_OK;
-    tls_errmsg[0] = '\0';
+    eusql_tls_t *tls = eusql_tls();
+    tls->errcode = EUSQL_OK;
+    tls->errmsg[0] = '\0';
 }
 
 EUSQLITE_API const char *eusql_version(void) {
@@ -84,11 +143,11 @@ EUSQLITE_API const char *eusql_version(void) {
 }
 
 EUSQLITE_API int eusql_errcode(void) {
-    return tls_errcode;
+    return eusql_tls()->errcode;
 }
 
 EUSQLITE_API const char *eusql_errmsg(void) {
-    return tls_errmsg;
+    return eusql_tls()->errmsg;
 }
 
 EUSQLITE_API eusql_db_t eusql_open(const char *path, int flags) {
@@ -248,13 +307,14 @@ EUSQLITE_API int eusql_backup(eusql_db_t src_handle, const char *dest_path) {
     eusql_db_t dest_handle = eusql_open(dest_path, EUSQL_OPEN_DEFAULT);
     if (dest_handle == 0) {
         /* TLS error already populated by eusql_open(). */
-        return tls_errcode;
+        return eusql_tls()->errcode;
     }
 
     int rc = eusql_backup_db(src_handle, dest_handle);
-    int saved_err = tls_errcode;
+    eusql_tls_t *tls = eusql_tls();
+    int saved_err = tls->errcode;
     char saved_msg[EUSQL_ERRMSG_CAP];
-    memcpy(saved_msg, tls_errmsg, sizeof(saved_msg));
+    memcpy(saved_msg, tls->errmsg, sizeof(saved_msg));
 
     int close_rc = eusql_close(dest_handle);
     if (rc != EUSQL_OK) {

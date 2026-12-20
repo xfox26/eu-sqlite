@@ -23,6 +23,7 @@ All notable changes to **eu-sqlite** are documented in this file.
 - Project configuration (`eu.cfg`, `LICENSE`, `THIRD_PARTY_NOTICES.txt`, `.gitignore`, `AGENTS.md`, `README.md`).
 
 ### Fixed
+- Phase 5 (CI): replaced `_Thread_local` on `_WIN32` with native Win32 TLS (`TlsAlloc`/`TlsGetValue`/`TlsSetValue` + `DllMain(DLL_THREAD_DETACH)`) so MinGW `posix` toolchains (GitHub `windows-latest` GCC 15.2.0) produce `eusqlite.dll` without pulling in `libwinpthread-1.dll` via `emutls`.
 - Phase 2: guarded first-time `sqlite3_initialize()` with `pthread_once` (POSIX) / `InitOnceExecuteOnce` (Windows) inside `eusql_open()` after TSan caught a concurrent init data race in `sqlite3MutexInit`/`sqlite3Config`.
 - Phase 2: `eusql_bind_text(stmt, idx, NULL, 0)` now binds an empty string `""` (matching `eusql_bind_blob` length-0 semantics) while `len != 0` binds `SQL NULL`.
 
