@@ -1,0 +1,9 @@
+Third-Party Notices
+===================
+
+This package bundles the following third-party software:
+
+- SQLite 3.x (amalgamation — sqlite3.c / sqlite3.h)
+  License: Public Domain (https://www.sqlite.org/copyright.html)
+  Note: Exact pinned version and SHA3-256/SHA256 checksum will be recorded in
+  c_src/CMakeLists.txt and updated here during Phase 1.
