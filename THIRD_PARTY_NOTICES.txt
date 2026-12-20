@@ -3,7 +3,8 @@ Third-Party Notices
 
 This package bundles the following third-party software:
 
-- SQLite 3.x (amalgamation — sqlite3.c / sqlite3.h)
+- SQLite 3.55.0 (official amalgamation — sqlite3.c / sqlite3.h)
+  URL: https://www.sqlite.org/2026/sqlite-amalgamation-3550000.zip
+  SHA3-256: d1ae05ff834bde94ce8d795034d3727ea12fae09711b96703539ba580b824214
+  SHA-256:  c3408626159420e3096ff78825648787eb92e3e1250ecbae1ea096cfeb1fd782
   License: Public Domain (https://www.sqlite.org/copyright.html)
-  Note: Exact pinned version and SHA3-256/SHA256 checksum will be recorded in
-  c_src/CMakeLists.txt and updated here during Phase 1.
