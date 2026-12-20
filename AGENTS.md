@@ -12,15 +12,15 @@ Before starting any phase, read `/home/doug/eu-ecosystem/`:
 - `LOADER_TEMPLATE.e` — canonical shared-library loader (no `SetDllDirectoryW`, `object env_eudir = getenv("EUDIR")`)
 - `DOCS_TEMPLATE.md` & `gen_ext_docs.py` — `--**` Markdown docstrings → `docs/ext/sqlite/{README,API,THREADING}.md`
 - `CI_MATRIX.md` & `INSIGHTS_SHARED.md` — MinGW `-static-libgcc`, TSan/ASan, WSL2 3.8 GiB RAM limit (`-j2`), `[EINS-011]` (`C_SIZE_T`/`C_ULONGLONG` cross-arch), `[EINS-012]` (`euc` GCC 15 / tarball flags)
-- `BUGS_AND_RISKS.md` — track `[RISK-040..042]`
+- `BUGS_AND_RISKS.md` — track `[RISK-040..043]`
 
 ## Rules
 - Git identity: `Douglas Pereira <xfox26@gmail.com>`.
-- Local repo initialized on `main` (configure remote `https://github.com/xfox26/eu-sqlite` when created on GitHub, then push on every commit).
+- Remote `origin` configured on `https://github.com/xfox26/eu-sqlite.git` (branch `main`). **ALWAYS `git push` immediately after every commit.**
 - Execute one phase at a time following `/home/doug/eu-ecosystem/prompts/05_eu_sqlite.md`.
-- Always pass `-batch </dev/null` when running Windows `.exe` binaries under WSL2 interop (and relative paths only).
+- Always pass `-batch </dev/null` when running Windows `.exe` binaries under WSL2 interop (and relative paths only). For SQLite on-disk WAL tests on Windows under WSL2, run from a real NTFS path (e.g., `/mnt/c/Users/Public/...`) — see `[RISK-043]`.
 - Cap parallel builds at `-j2` (WSL2 has ~3.8 GiB RAM + 1 GiB swap).
-- Confirm the latest official SQLite amalgamation release from `sqlite.org` in Phase 1 and pin its SHA3-256/SHA256 checksum (`[RISK-040]`).
+- SQLite amalgamation is pinned to `3.55.0` (`SHA3-256: d1ae05ff834bde94ce8d795034d3727ea12fae09711b96703539ba580b824214`, `[RISK-040]`).
 - Use bounded-buffer backpressure in the Writer Actor (`[RISK-041]`), expose `is_sql_null(x)`, and copy `sqlite3_errmsg()` into a `_Thread_local` buffer immediately on error (`[RISK-042]`).
 - Include `docs/ext/sqlite/` in all 6 release archives per `SPEC_BUNDLE.md`.
 - Update `/home/doug/eu-ecosystem/STATUS.md` and `ECOSYSTEM_STATE.json` after each milestone.
