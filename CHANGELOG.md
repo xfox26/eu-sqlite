@@ -2,9 +2,11 @@
 
 All notable changes to **eu-sqlite** are documented in this file.
 
-## [Unreleased]
+## [0.1.0] - 2026-12-19
 
 ### Added
+- Phase 5: GitHub Actions workflows (`.github/workflows/ci.yml` for Linux x64 `eui`/`euc`/ASan/TSan + Windows x64, and `.github/workflows/release.yml` building all 6 canonical Bundle targets with `docs/ext/sqlite/` and `SHA256SUMS.txt`).
+- Phase 5: final English `README.md` with badges, 5-line quickstart, WAL concurrency snippet, platform matrix, Bundle install guide, and build instructions.
 - Phase 4: 4 progressive demos in `demo/ext/sqlite/` (`01_basic_crud.ex`, `02_fts5_and_json.ex`, `03_wal_parallel_readers_and_writer.ex`, `04_online_backup_and_cancel.ex`) plus `demo/ext/sqlite/README.md` (English).
 - Phase 4: 3 test suites in `tests/` (`t_sqlite_core.e` — 85 checks, `t_sqlite_types.e` — 53 checks, `t_sqlite_threaded.e` — 33 checks; 171 total) verified across Linux x64 (`eui` and `euc`), Windows x64 (`eui.exe` on NTFS), and Windows x86 (`eui.exe` WOW64 on NTFS), plus C ASan/UBSan/LSan and TSan `2/2` clean.
 - Phase 3: `include/ext/sqlite/loader.e` (adapted from `LOADER_TEMPLATE.e`, no `SetDllDirectoryW`, `object env_eudir`, cross-arch `EU_C_INT64`/`EU_C_PTR`, Windows 32-bit `'+'` `cdecl` helper, all 30 C shim bindings and constants).

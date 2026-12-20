@@ -1,0 +1,156 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-packages:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux-x64
+            os: linux
+            compiler: x86_64-linux-gnu-gcc
+            strip_tool: x86_64-linux-gnu-strip
+            system_name: Linux
+            processor: x86_64
+            lib_file: libeusqlite.so
+            apt_pkg: gcc
+            ext: tar.gz
+          - platform: linux-x86
+            os: linux
+            compiler: i686-linux-gnu-gcc
+            strip_tool: i686-linux-gnu-strip
+            system_name: Linux
+            processor: i686
+            lib_file: libeusqlite.so
+            apt_pkg: "gcc-i686-linux-gnu libc6-dev-i386-cross"
+            ext: tar.gz
+          - platform: linux-arm64
+            os: linux
+            compiler: aarch64-linux-gnu-gcc
+            strip_tool: aarch64-linux-gnu-strip
+            system_name: Linux
+            processor: aarch64
+            lib_file: libeusqlite.so
+            apt_pkg: "gcc-aarch64-linux-gnu libc6-dev-arm64-cross"
+            ext: tar.gz
+          - platform: linux-arm
+            os: linux
+            compiler: arm-linux-gnueabihf-gcc
+            strip_tool: arm-linux-gnueabihf-strip
+            system_name: Linux
+            processor: armv7l
+            lib_file: libeusqlite.so
+            apt_pkg: "gcc-arm-linux-gnueabihf libc6-dev-armhf-cross"
+            ext: tar.gz
+          - platform: windows-x64
+            os: windows
+            compiler: x86_64-w64-mingw32-gcc
+            strip_tool: x86_64-w64-mingw32-strip
+            system_name: Windows
+            processor: x86_64
+            lib_file: eusqlite.dll
+            apt_pkg: gcc-mingw-w64-x86-64
+            ext: zip
+          - platform: windows-x86
+            os: windows
+            compiler: i686-w64-mingw32-gcc
+            strip_tool: i686-w64-mingw32-strip
+            system_name: Windows
+            processor: i686
+            lib_file: eusqlite.dll
+            apt_pkg: gcc-mingw-w64-i686
+            ext: zip
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install toolchain (${{ matrix.platform }})
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends cmake ninja-build zip ${{ matrix.apt_pkg }}
+
+      - name: Build eu-sqlite (${{ matrix.platform }})
+        run: |
+          EXTRA_FLAGS=""
+          if [ "${{ matrix.platform }}" = "linux-x86" ]; then
+            EXTRA_FLAGS="-DCMAKE_C_FLAGS=-m32 -DCMAKE_SHARED_LINKER_FLAGS=-m32"
+          fi
+          cmake -S c_src -B "build/${{ matrix.platform }}" -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_SYSTEM_NAME="${{ matrix.system_name }}" \
+            -DCMAKE_SYSTEM_PROCESSOR="${{ matrix.processor }}" \
+            -DCMAKE_C_COMPILER="${{ matrix.compiler }}" \
+            -DEUSQLITE_BUILD_TESTS=OFF \
+            $EXTRA_FLAGS
+          cmake --build "build/${{ matrix.platform }}" -j2
+          "${{ matrix.strip_tool }}" --strip-unneeded "build/${{ matrix.platform }}/${{ matrix.lib_file }}"
+          ls -lh "build/${{ matrix.platform }}/${{ matrix.lib_file }}"
+
+      - name: Verify Windows DLL has no libgcc/libwinpthread dependency
+        if: matrix.os == 'windows'
+        run: |
+          OBJDUMP="${{ matrix.compiler }}"
+          OBJDUMP="${OBJDUMP%-gcc}-objdump"
+          echo "=== DLL imports (${{ matrix.platform }}) ==="
+          "$OBJDUMP" -p "build/${{ matrix.platform }}/eusqlite.dll" | grep "DLL Name:"
+          if "$OBJDUMP" -p "build/${{ matrix.platform }}/eusqlite.dll" | grep -Eqi "libgcc|libwinpthread"; then
+            echo "ERROR: eusqlite.dll must not depend on libgcc or libwinpthread!"
+            exit 1
+          fi
+
+      - name: Package Bundle-compatible archive
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          PKG_DIR="pkg/${{ matrix.platform }}"
+          mkdir -p "$PKG_DIR/lib" "$PKG_DIR/include/ext/sqlite" "$PKG_DIR/demo/ext/sqlite" "$PKG_DIR/docs/ext/sqlite" dist
+          cp -L "build/${{ matrix.platform }}/${{ matrix.lib_file }}" "$PKG_DIR/lib/${{ matrix.lib_file }}"
+          cp include/ext/sqlite/*.e "$PKG_DIR/include/ext/sqlite/"
+          cp demo/ext/sqlite/* "$PKG_DIR/demo/ext/sqlite/"
+          cp docs/ext/sqlite/* "$PKG_DIR/docs/ext/sqlite/"
+          cp THIRD_PARTY_NOTICES.txt "$PKG_DIR/"
+
+          ARCHIVE="eu-sqlite-${TAG}-${{ matrix.platform }}.${{ matrix.ext }}"
+          if [ "${{ matrix.ext }}" = "tar.gz" ]; then
+            tar -C "$PKG_DIR" -czf "dist/${ARCHIVE}" lib include demo docs THIRD_PARTY_NOTICES.txt
+          else
+            (cd "$PKG_DIR" && zip -qr "$GITHUB_WORKSPACE/dist/${ARCHIVE}" lib include demo docs THIRD_PARTY_NOTICES.txt)
+          fi
+          ls -lh "dist/${ARCHIVE}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-${{ matrix.platform }}
+          path: dist/*
+
+  publish-release:
+    needs: build-packages
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all platform artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS.txt
+        run: |
+          cd dist
+          sha256sum eu-sqlite-* | sort -k2 > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            dist/eu-sqlite-*
+            dist/SHA256SUMS.txt

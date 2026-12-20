@@ -1,0 +1,141 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  TEU_TAG: v4.2.0-threaded.3
+  TEU_LINUX_X64_ASSET: threaded-euphoria-4.2.0-linux-x64-bbbd19a.tar.gz
+  TEU_WIN_X64_ASSET: threaded-euphoria-4.2.0-windows-x64-bbbd19a.zip
+
+jobs:
+  linux-x64:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends cmake ninja-build gcc libc6-dev
+
+      - name: Build & test Release
+        run: |
+          cmake -S c_src -B build/linux-x64 -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/linux-x64 -j2
+          ctest --test-dir build/linux-x64 --output-on-failure
+          echo "=== Shared library dependencies ==="
+          ldd build/linux-x64/libeusqlite.so
+          echo "=== Exported symbols check (must be eusql_* only) ==="
+          TOTAL=$(nm -D --defined-only build/linux-x64/libeusqlite.so | grep -c ' T ')
+          EUSQL=$(nm -D --defined-only build/linux-x64/libeusqlite.so | grep ' T ' | grep -c ' eusql_')
+          echo "total=$TOTAL eusql=$EUSQL"
+          test "$TOTAL" -eq "$EUSQL"
+
+      - name: Build & test ASan + UBSan + LSan
+        run: |
+          cmake -S c_src -B build/linux-x64-asan -G Ninja \
+            -DCMAKE_BUILD_TYPE=Debug \
+            -DEUSQLITE_ENABLE_ASAN=ON \
+            -DEUSQLITE_SQLITE_DIR=build/linux-x64/_deps/sqlite_amalgamation-src
+          cmake --build build/linux-x64-asan -j2
+          ASAN_OPTIONS=detect_leaks=1:abort_on_error=1 UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 \
+            ctest --test-dir build/linux-x64-asan --output-on-failure
+
+      - name: Build & test TSan
+        run: |
+          cmake -S c_src -B build/linux-x64-tsan -G Ninja \
+            -DCMAKE_BUILD_TYPE=Debug \
+            -DEUSQLITE_ENABLE_TSAN=ON \
+            -DEUSQLITE_SQLITE_DIR=build/linux-x64/_deps/sqlite_amalgamation-src
+          cmake --build build/linux-x64-tsan -j2
+          TSAN_OPTIONS=halt_on_error=1:second_deadlock_stack=1 \
+            setarch x86_64 -R ctest --test-dir build/linux-x64-tsan --output-on-failure
+
+      - name: Download Threaded Euphoria (Linux x64)
+        run: |
+          mkdir -p /tmp/teu
+          curl -fsSL "https://github.com/xfox26/threaded_euphoria/releases/download/${TEU_TAG}/${TEU_LINUX_X64_ASSET}" \
+            -o /tmp/teu.tar.gz
+          tar -xzf /tmp/teu.tar.gz -C /tmp/teu
+          EUI_PATH=$(find /tmp/teu -type f -name eui | head -n1)
+          EUA_PATH=$(find /tmp/teu -type f -name eu.a | head -n1)
+          TEU_ROOT=$(dirname "$(dirname "$EUI_PATH")")
+          echo "TEU_ROOT=$TEU_ROOT" >> "$GITHUB_ENV"
+          echo "TEU_EUA=$EUA_PATH" >> "$GITHUB_ENV"
+          echo "Found Threaded Euphoria at $TEU_ROOT (eu.a: $EUA_PATH)"
+
+      - name: Run Euphoria test suites (eui & euc) & demos
+        run: |
+          mkdir -p lib
+          cp -L build/linux-x64/libeusqlite.so lib/libeusqlite.so
+          EUI="$TEU_ROOT/bin/eui"
+          EUC="$TEU_ROOT/bin/euc"
+          for t in tests/t_sqlite_core.e tests/t_sqlite_types.e tests/t_sqlite_threaded.e; do
+            echo "--- eui: $t ---"
+            "$EUI" -batch -i include -i "$TEU_ROOT/include" "$t"
+          done
+          for d in demo/ext/sqlite/*.ex; do
+            echo "--- demo: $d ---"
+            "$EUI" -batch -i include -i "$TEU_ROOT/include" "$d"
+          done
+          for t in tests/t_sqlite_core.e tests/t_sqlite_types.e tests/t_sqlite_threaded.e; do
+            echo "--- euc: $t ---"
+            OUT="build/$(basename "$t" .e)"
+            "$EUC" -batch -eudir "$TEU_ROOT" -extra-cflags -std=gnu17 -i include -i "$TEU_ROOT/include" -lib "$TEU_EUA" -o "$OUT" "$t"
+            "./$OUT"
+          done
+
+  windows-x64:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build Windows x64 DLL with MinGW
+        shell: bash
+        run: |
+          cmake -S c_src -B build/windows-x64 -G Ninja \
+            -DCMAKE_SYSTEM_NAME=Windows \
+            -DCMAKE_C_COMPILER=gcc \
+            -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/windows-x64 -j2
+          ctest --test-dir build/windows-x64 --output-on-failure
+          echo "=== DLL imports ==="
+          objdump -p build/windows-x64/eusqlite.dll | grep "DLL Name:"
+          if objdump -p build/windows-x64/eusqlite.dll | grep -Eqi "libgcc|libwinpthread"; then
+            echo "ERROR: eusqlite.dll must not depend on libgcc or libwinpthread!"
+            exit 1
+          fi
+
+      - name: Download Threaded Euphoria (Windows x64)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path "$env:RUNNER_TEMP\teu" | Out-Null
+          $zip = "$env:RUNNER_TEMP\teu.zip"
+          Invoke-WebRequest -Uri "https://github.com/xfox26/threaded_euphoria/releases/download/$env:TEU_TAG/$env:TEU_WIN_X64_ASSET" -OutFile $zip
+          Expand-Archive -Path $zip -DestinationPath "$env:RUNNER_TEMP\teu" -Force
+          $eui = Get-ChildItem -Path "$env:RUNNER_TEMP\teu" -Recurse -Filter "eui.exe" | Select-Object -First 1
+          $teuRoot = Split-Path (Split-Path $eui.FullName -Parent) -Parent
+          "TEU_ROOT=$teuRoot" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          Write-Host "Found Threaded Euphoria at $teuRoot"
+
+      - name: Run Euphoria test suites & demos (Windows eui.exe)
+        shell: bash
+        run: |
+          mkdir -p lib
+          cp build/windows-x64/eusqlite.dll lib/eusqlite.dll
+          EUI="$TEU_ROOT/bin/eui.exe"
+          for t in tests/t_sqlite_core.e tests/t_sqlite_types.e tests/t_sqlite_threaded.e; do
+            echo "--- eui.exe: $t ---"
+            "$EUI" -batch -i include -i "$TEU_ROOT/include" "$t"
+          done
+          for d in demo/ext/sqlite/*.ex; do
+            echo "--- demo: $d ---"
+            "$EUI" -batch -i include -i "$TEU_ROOT/include" "$d"
+          done
