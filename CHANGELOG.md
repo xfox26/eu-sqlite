@@ -5,6 +5,11 @@ All notable changes to **eu-sqlite** are documented in this file.
 ## [Unreleased]
 
 ### Added
+- Phase 3: `include/ext/sqlite/loader.e` (adapted from `LOADER_TEMPLATE.e`, no `SetDllDirectoryW`, `object env_eudir`, cross-arch `EU_C_INT64`/`EU_C_PTR`, Windows 32-bit `'+'` `cdecl` helper, all 30 C shim bindings and constants).
+- Phase 3: `include/ext/sqlite/stmt.e` (Layer 2 prepared statement reuse, `SQL_NULL` / `is_sql_null(x)`, `sql_blob(bytes)` / `is_sql_blob(x)` / `blob_bytes(x)`, smart binding, `stmt_columns`, `stmt_row`, `stmt_row_pairs`, `stmt_query_all`, `stmt_errcode`/`stmt_errmsg`).
+- Phase 3: `include/ext/sqlite/sqlite.e` (Layer 1 API: `db_open` with disk WAL/`busy_timeout=5000`/`foreign_keys=ON` defaults, `db_close`, `db_exec`, `db_query`, `db_query_one`, `db_scalar`, `db_begin`/`db_commit`/`db_rollback`, `db_transaction` via `std/try.e`, `db_last_insert_rowid`, `db_changes`, `db_busy_timeout`, `db_interrupt`, `db_backup`, `db_backup_db`, `db_version`, `db_errcode`, `db_errmsg`).
+- Phase 3: `include/ext/sqlite/sqlite_threaded.e` (namespace `sqlite_threaded`: Writer Actor with bounded-buffer backpressure `[RISK-041]` and group-commit batching, plus parallel WAL Read Pool with deadlock-free `db_pool_map_queries()` via `chan_select`).
+- Phase 3: unified Bundle documentation in `docs/ext/sqlite/{README,API,THREADING}.md` (53 routines, 57 constants, 0 missing docstrings; verified with `gen_ext_docs.py` and `build_bundle_docs.py`).
 - Phase 2: expanded flat C shim (`c_src/eusqlite.h`, `c_src/eusqlite.c`) to 30 `EUSQLITE_API` exports: added `eusql_last_insert_rowid`, `eusql_changes`, `eusql_busy_timeout`, `eusql_interrupt`, `eusql_backup`, `eusql_backup_db`, `eusql_clear_bindings`, and `eusql_col_name`, plus `EUSQL_LOCKED`, `EUSQL_INTERRUPT`, `EUSQL_OPEN_READWRITE`, `EUSQL_OPEN_CREATE`, and `EUSQL_OPEN_MEMORY` constants.
 - Phase 2: `c_src/test_threads.c` testing `_Thread_local` error isolation across 4 threads, cross-thread `eusql_interrupt()`, and concurrent WAL writer + 3 readers + mid-write online backup.
 - Phase 2: expanded `c_src/test_smoke.c` to cover `last_insert_rowid`, `changes`, `busy_timeout`, `clear_bindings`, `col_name`, `INT64_MIN`/`INT64_MAX`, empty text/blob vs `NULL`, negative blob len rejection, and handle/file online backup.

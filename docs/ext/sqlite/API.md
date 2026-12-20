@@ -1,0 +1,900 @@
+# eu-sqlite — API Reference
+
+> Auto-generated from `--**` docstrings in `include/ext/sqlite/` by `gen_ext_docs.py`.
+
+## Modules
+
+- [`loader.e`](#loader) — 5 routines, 55 constants
+- [`sqlite.e`](#sqlite) — 19 routines, 0 constants
+- [`sqlite_threaded.e`](#sqlite-threaded) — 10 routines, 0 constants
+- [`stmt.e`](#stmt) — 19 routines, 2 constants
+
+## `loader.e`
+
+### Constants
+
+| Name | Description |
+| :--- | :--- |
+| `EU_C_PTR` | Pointer-width unsigned integer type (64-bit). |
+| `EU_PTR_BYTES` | Byte width of a C pointer. |
+| `EU_C_PTR` | Pointer-width unsigned integer type (32-bit). |
+| `EU_PTR_BYTES` | Byte width of a C pointer. |
+| `EU_C_INT64` | Signed 64-bit integer type matching C `int64_t` across 32-bit and 64-bit builds. |
+| `EUSQL_OK` | Operation succeeded. |
+| `EUSQL_ERROR` | Generic SQLite runtime or SQL error. |
+| `EUSQL_BUSY` | Database file is locked by another writer. |
+| `EUSQL_LOCKED` | Table in the database is locked. |
+| `EUSQL_INTERRUPT` | Operation was cancelled by `db_interrupt()`. |
+| `EUSQL_CONSTRAINT` | Abort due to constraint violation (UNIQUE, FOREIGN KEY, CHECK, etc.). |
+| `EUSQL_MISUSE` | Library used incorrectly (e.g. invalid handle). |
+| `EUSQL_ROW` | `stmt_step()` has another row ready. |
+| `EUSQL_DONE` | `stmt_step()` has finished executing. |
+| `EUSQL_TYPE_INTEGER` | 64-bit signed integer column value. |
+| `EUSQL_TYPE_FLOAT` | 64-bit IEEE-754 floating-point column value. |
+| `EUSQL_TYPE_TEXT` | UTF-8 text string column value. |
+| `EUSQL_TYPE_BLOB` | Raw binary byte sequence column value. |
+| `EUSQL_TYPE_NULL` | SQL NULL column value. |
+| `EUSQL_OPEN_READONLY` | Open the database in read-only mode. |
+| `EUSQL_OPEN_READWRITE` | Open the database for reading and writing. |
+| `EUSQL_OPEN_CREATE` | Create the database file if it does not exist. |
+| `EUSQL_OPEN_DEFAULT` | Default open flags (`READWRITE \| CREATE`). |
+| `EUSQL_OPEN_URI` | Interpret the database path as a SQLite URI. |
+| `EUSQL_OPEN_MEMORY` | Open the database as an in-memory database. |
+| `C_EUSQL_VERSION` | Bound C shim routine IDs (30 flat exports in `c_src/eusqlite.h`). |
+| `C_EUSQL_OPEN` | Bound C shim routine IDs (30 flat exports in `c_src/eusqlite.h`). |
+| `C_EUSQL_CLOSE` | Bound C shim routine IDs (30 flat exports in `c_src/eusqlite.h`). |
+| `C_EUSQL_EXEC` | Bound C shim routine IDs (30 flat exports in `c_src/eusqlite.h`). |
+| `C_EUSQL_ERRCODE` | Bound C shim routine IDs (30 flat exports in `c_src/eusqlite.h`). |
+| `C_EUSQL_ERRMSG` | Bound C shim routine IDs (30 flat exports in `c_src/eusqlite.h`). |
+| `C_EUSQL_LAST_INSERT_ROWID` | Bound C shim routine IDs (30 flat exports in `c_src/eusqlite.h`). |
+| `C_EUSQL_CHANGES` | Bound C shim routine IDs (30 flat exports in `c_src/eusqlite.h`). |
+| `C_EUSQL_BUSY_TIMEOUT` | Bound C shim routine IDs (30 flat exports in `c_src/eusqlite.h`). |
+| `C_EUSQL_INTERRUPT` | Bound C shim routine IDs (30 flat exports in `c_src/eusqlite.h`). |
+| `C_EUSQL_BACKUP` | Bound C shim routine IDs (30 flat exports in `c_src/eusqlite.h`). |
+| `C_EUSQL_BACKUP_DB` | Bound C shim routine IDs (30 flat exports in `c_src/eusqlite.h`). |
+| `C_EUSQL_PREPARE` | Bound C shim routine IDs (30 flat exports in `c_src/eusqlite.h`). |
+| `C_EUSQL_RESET` | Bound C shim routine IDs (30 flat exports in `c_src/eusqlite.h`). |
+| `C_EUSQL_CLEAR_BINDINGS` | Bound C shim routine IDs (30 flat exports in `c_src/eusqlite.h`). |
+| `C_EUSQL_FINALIZE` | Bound C shim routine IDs (30 flat exports in `c_src/eusqlite.h`). |
+| `C_EUSQL_BIND_NULL` | Bound C shim routine IDs (30 flat exports in `c_src/eusqlite.h`). |
+| `C_EUSQL_BIND_INT64` | Bound C shim routine IDs (30 flat exports in `c_src/eusqlite.h`). |
+| `C_EUSQL_BIND_DOUBLE` | Bound C shim routine IDs (30 flat exports in `c_src/eusqlite.h`). |
+| `C_EUSQL_BIND_TEXT` | Bound C shim routine IDs (30 flat exports in `c_src/eusqlite.h`). |
+| `C_EUSQL_BIND_BLOB` | Bound C shim routine IDs (30 flat exports in `c_src/eusqlite.h`). |
+| `C_EUSQL_STEP` | Bound C shim routine IDs (30 flat exports in `c_src/eusqlite.h`). |
+| `C_EUSQL_COL_COUNT` | Bound C shim routine IDs (30 flat exports in `c_src/eusqlite.h`). |
+| `C_EUSQL_COL_NAME` | Bound C shim routine IDs (30 flat exports in `c_src/eusqlite.h`). |
+| `C_EUSQL_COL_TYPE` | Bound C shim routine IDs (30 flat exports in `c_src/eusqlite.h`). |
+| `C_EUSQL_COL_INT64` | Bound C shim routine IDs (30 flat exports in `c_src/eusqlite.h`). |
+| `C_EUSQL_COL_DOUBLE` | Bound C shim routine IDs (30 flat exports in `c_src/eusqlite.h`). |
+| `C_EUSQL_COL_TEXT` | Bound C shim routine IDs (30 flat exports in `c_src/eusqlite.h`). |
+| `C_EUSQL_COL_BLOB` | Bound C shim routine IDs (30 flat exports in `c_src/eusqlite.h`). |
+| `C_EUSQL_COL_BYTES` | Bound C shim routine IDs (30 flat exports in `c_src/eusqlite.h`). |
+
+### Routines
+
+#### `load_ext_library`
+
+```euphoria
+public function load_ext_library(sequence candidates, sequence display_name)
+```
+
+Locate and open a shared library using the canonical zero-config Bundle search order
+(`<eu_root>/lib/`, `$EUDIR/lib/`, `./lib/`, then OS loader fallback).
+Never calls `SetDllDirectoryW`.
+
+#### `c_sym`
+
+```euphoria
+public function c_sym(sequence name)
+```
+
+Apply the `'+'` `cdecl` prefix automatically on Windows 32-bit builds.
+
+#### `get_eusqlite_dll`
+
+```euphoria
+public function get_eusqlite_dll()
+```
+
+Lazily load and return the native `eu-sqlite` shared library handle.
+Aborts with a diagnostic message if the library cannot be found.
+
+#### `eusqlite_bind_func`
+
+```euphoria
+public function eusqlite_bind_func(sequence name, sequence args, atom ret)
+```
+
+Bind a C function exported by `eusqlite` using portable `cdecl` naming.
+
+#### `eusqlite_bind_proc`
+
+```euphoria
+public function eusqlite_bind_proc(sequence name, sequence args)
+```
+
+Bind a C procedure exported by `eusqlite` using portable `cdecl` naming.
+
+## `sqlite.e`
+
+### Routines
+
+#### `db_version`
+
+```euphoria
+public function db_version()
+```
+
+Return the embedded SQLite engine version string (e.g., `"3.55.0"`).
+
+Returns:
+UTF-8 version string.
+
+#### `db_errcode`
+
+```euphoria
+public function db_errcode()
+```
+
+Return the SQLite error code captured on the current OS thread by the most recent call.
+
+Returns:
+Integer error code (`EUSQL_OK`, `EUSQL_ERROR`, `EUSQL_BUSY`, `EUSQL_CONSTRAINT`, etc.).
+
+#### `db_errmsg`
+
+```euphoria
+public function db_errmsg()
+```
+
+Return the SQLite error message captured on the current OS thread by the most recent call.
+Backed by a `_Thread_local` buffer in the C shim (`[RISK-042]`).
+
+Returns:
+UTF-8 error message string, or `""` when the last call succeeded.
+
+#### `db_open`
+
+```euphoria
+public function db_open(sequence path, sequence opts = {})
+```
+
+Open an embedded SQLite database (`":memory:"` or a filesystem path).
+For writable on-disk databases, applies `PRAGMA journal_mode=WAL`,
+`PRAGMA busy_timeout=5000`, and `PRAGMA foreign_keys=ON` automatically unless disabled in `opts`.
+
+Parameters:
+- `path`: filesystem path or `":memory:"`.
+- `opts`: optional sequence of `{key, value}` pairs:
+  - `{"wal", 0|1}` (default `1` for writable on-disk databases)
+  - `{"busy_timeout", ms}` (default `5000`)
+  - `{"foreign_keys", 0|1}` (default `1`)
+  - `{"readonly", 0|1}` (default `0`)
+  - `{"create", 0|1}` (default `1`)
+  - `{"uri", 0|1}` (default `0`)
+  - `{"flags", raw_flags}` (optional raw `EUSQL_OPEN_*` bitmask override)
+
+Returns:
+Non-zero database handle on success, or `0` on failure (check `db_errmsg()`).
+
+Example:
+```euphoria
+include ext/sqlite/sqlite.e
+atom db = db_open(":memory:")
+db_exec(db, "CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT)")
+db_exec(db, "INSERT INTO users (name) VALUES (?1)", {"Alice"})
+sequence rows = db_query(db, "SELECT id, name FROM users")
+db_close(db)
+```
+
+#### `db_close`
+
+```euphoria
+public function db_close(atom db)
+```
+
+Close a database handle and release its SQLite resources.
+Safe to call with `0`.
+
+Parameters:
+- `db`: database handle returned by `db_open()`.
+
+Returns:
+`EUSQL_OK` (`0`) on success, or a SQLite error code (e.g. `EUSQL_BUSY` if statements remain unfinalized).
+
+#### `db_last_insert_rowid`
+
+```euphoria
+public function db_last_insert_rowid(atom db)
+```
+
+Return the rowid of the most recent successful `INSERT` on `db`.
+
+Parameters:
+- `db`: database handle.
+
+Returns:
+64-bit signed rowid (`0` if none or invalid handle).
+
+#### `db_changes`
+
+```euphoria
+public function db_changes(atom db)
+```
+
+Return the number of rows inserted, updated, or deleted by the most recent statement on `db`.
+
+Parameters:
+- `db`: database handle.
+
+Returns:
+Integer row count.
+
+#### `db_busy_timeout`
+
+```euphoria
+public function db_busy_timeout(atom db, integer ms)
+```
+
+Set the busy retry timeout (in milliseconds) for lock contention on `db`.
+
+Parameters:
+- `db`: database handle.
+- `ms`: timeout in milliseconds (`0` disables waiting).
+
+Returns:
+`EUSQL_OK` (`0`) on success, or a SQLite error code.
+
+#### `db_interrupt`
+
+```euphoria
+public procedure db_interrupt(atom db)
+```
+
+Cancel any pending SQLite operation executing on `db` (safe to call from another OS thread).
+The interrupted call returns `EUSQL_INTERRUPT`.
+
+Parameters:
+- `db`: database handle.
+
+#### `db_backup`
+
+```euphoria
+public function db_backup(atom src_db, sequence dest_path)
+```
+
+Perform an online backup of `src_db` to the database file at `dest_path`
+using SQLite's incremental `sqlite3_backup_*` API (safe while WAL readers/writers are active).
+
+Parameters:
+- `src_db`: open source database handle.
+- `dest_path`: destination database file path (created if missing).
+
+Returns:
+`EUSQL_OK` (`0`) on success, or a SQLite error code.
+
+#### `db_backup_db`
+
+```euphoria
+public function db_backup_db(atom src_db, atom dest_db)
+```
+
+Perform an online backup from one open database handle to another (including `:memory:`).
+
+Parameters:
+- `src_db`: open source database handle.
+- `dest_db`: open destination database handle (must differ from `src_db`).
+
+Returns:
+`EUSQL_OK` (`0`) on success, or a SQLite error code.
+
+#### `db_exec`
+
+```euphoria
+public function db_exec(atom db, sequence sql, sequence params = {})
+```
+
+Execute a SQL statement (supports multi-statement scripts when `params` is empty,
+or parameterized single statements when `params` is non-empty).
+
+Parameters:
+- `db`: database handle.
+- `sql`: UTF-8 SQL string.
+- `params`: optional positional parameter sequence (default `{}`).
+
+Returns:
+`EUSQL_OK` (`0`) on success, or a SQLite error code (inspect `db_errmsg()`).
+
+#### `db_query`
+
+```euphoria
+public function db_query(atom db, sequence sql, sequence params = {})
+```
+
+Execute a query and return all result rows as a sequence of row sequences.
+
+Parameters:
+- `db`: database handle.
+- `sql`: UTF-8 SQL query.
+- `params`: optional positional parameter sequence (default `{}`).
+
+Returns:
+Sequence of rows on success (empty `{}` when no rows match), or `-1` on error (check `db_errmsg()`).
+
+#### `db_query_one`
+
+```euphoria
+public function db_query_one(atom db, sequence sql, sequence params = {})
+```
+
+Execute a query and return the first row, or `{}` if no rows matched (`-1` on error).
+
+Parameters:
+- `db`: database handle.
+- `sql`: UTF-8 SQL query.
+- `params`: optional positional parameter sequence (default `{}`).
+
+Returns:
+First row sequence, `{}` if empty, or `-1` on error (check `db_errmsg()`).
+
+#### `db_scalar`
+
+```euphoria
+public function db_scalar(atom db, sequence sql, sequence params = {}, object default_val = SQL_NULL)
+```
+
+Execute a query and return the first column of the first row.
+
+Parameters:
+- `db`: database handle.
+- `sql`: UTF-8 SQL query.
+- `params`: optional positional parameter sequence (default `{}`).
+- `default_val`: returned when no rows match or on error (default `SQL_NULL`).
+
+Returns:
+Scalar column value (`integer`/`atom`, string, `sql_blob`, or `SQL_NULL`), or `default_val`.
+
+#### `db_begin`
+
+```euphoria
+public function db_begin(atom db, sequence mode = "IMMEDIATE")
+```
+
+Begin a database transaction.
+
+Parameters:
+- `db`: database handle.
+- `mode`: transaction mode (`"DEFERRED"`, `"IMMEDIATE"`, or `"EXCLUSIVE"`; default `"IMMEDIATE"`).
+
+Returns:
+`EUSQL_OK` (`0`) on success, or a SQLite error code.
+
+#### `db_commit`
+
+```euphoria
+public function db_commit(atom db)
+```
+
+Commit the active database transaction.
+
+Parameters:
+- `db`: database handle.
+
+Returns:
+`EUSQL_OK` (`0`) on success, or a SQLite error code.
+
+#### `db_rollback`
+
+```euphoria
+public function db_rollback(atom db)
+```
+
+Roll back the active database transaction.
+
+Parameters:
+- `db`: database handle.
+
+Returns:
+`EUSQL_OK` (`0`) on success, or a SQLite error code.
+
+#### `db_transaction`
+
+```euphoria
+public function db_transaction(atom db, integer rid, sequence args = {}, sequence mode = "IMMEDIATE")
+```
+
+Run function `rid` inside a transaction with automatic rollback on failure or crash.
+Uses `std/try.e` (`try_call`) so runtime errors or `crash()` roll back cleanly without
+terminating the caller process. `rid` is called as `func(atom db, ...)`.
+
+Parameters:
+- `db`: database handle.
+- `rid`: `routine_id` of a Euphoria function taking `db` followed by `args`.
+- `args`: optional extra argument sequence (default `{}`).
+- `mode`: transaction mode (`"IMMEDIATE"`, `"DEFERRED"`, or `"EXCLUSIVE"`).
+
+Returns:
+A 2-element sequence `{TRY_OK, return_value}` if committed,
+or `{TRY_ERROR, error_message}` if rolled back.
+
+Example:
+```euphoria
+function transfer(atom db, integer src, integer dst, integer amount)
+    if db_exec(db, "UPDATE acct SET bal = bal - ?1 WHERE id = ?2", {amount, src}) != EUSQL_OK then
+        crash(db_errmsg())
+    end if
+    return db_exec(db, "UPDATE acct SET bal = bal + ?1 WHERE id = ?2", {amount, dst})
+end function
+
+sequence r = db_transaction(db, routine_id("transfer"), {1, 2, 50})
+```
+
+## `sqlite_threaded.e`
+
+### Routines
+
+#### `db_writer_start`
+
+```euphoria
+public function db_writer_start(sequence path, sequence opts = {})
+```
+
+Start a dedicated Writer Actor thread for serialized, batched WAL writes with
+bounded-buffer backpressure (`[RISK-041]`).
+
+Parameters:
+- `path`: database file path (WAL enabled by default).
+- `opts`: optional sequence of `{key, value}` pairs:
+  - `{"queue_cap", n}` — bounded channel capacity (default `256`, minimum `1`).
+  - `{"batch_size", n}` — max commands per transaction batch (default `64`).
+  - `{"batch_ms", ms}` — max batching window in milliseconds (default `10`).
+  - `{"wal", 0|1}` — enable WAL journal mode (default `1`).
+  - `{"busy_timeout", ms}` — SQLite busy timeout (default `5000`).
+  - `{"foreign_keys", 0|1}` — enable foreign key checks (default `1`).
+
+Returns:
+Writer handle sequence to pass to `db_writer_*` functions and `db_writer_stop()`.
+
+#### `db_writer_exec`
+
+```euphoria
+public function db_writer_exec(sequence writer, sequence sql, sequence params = {})
+```
+
+Enqueue a fire-and-forget write statement on the Writer Actor.
+Blocks if the bounded queue is full (backpressure).
+
+Parameters:
+- `writer`: handle returned by `db_writer_start()`.
+- `sql`: UTF-8 SQL write statement.
+- `params`: optional positional parameter sequence (default `{}`).
+
+Returns:
+`CHAN_OK` (`1`) when queued, or `CHAN_CLOSED` (`-1`) if the writer is stopping/stopped.
+
+#### `db_writer_try_exec`
+
+```euphoria
+public function db_writer_try_exec(sequence writer, sequence sql, sequence params = {})
+```
+
+Non-blocking attempt to enqueue a write statement on the Writer Actor.
+
+Parameters:
+- `writer`: handle returned by `db_writer_start()`.
+- `sql`: UTF-8 SQL write statement.
+- `params`: optional positional parameter sequence (default `{}`).
+
+Returns:
+`CHAN_OK` (`1`) if queued, `CHAN_FULL` (`0`) if bounded queue is full, or `CHAN_CLOSED` (`-1`).
+
+#### `db_writer_exec_sync`
+
+```euphoria
+public function db_writer_exec_sync(sequence writer, sequence sql, sequence params = {})
+```
+
+Execute a write statement synchronously on the Writer Actor and wait until committed.
+Forces immediate batch commit so the caller does not wait for the full `batch_ms` window.
+
+Parameters:
+- `writer`: handle returned by `db_writer_start()`.
+- `sql`: UTF-8 SQL write statement.
+- `params`: optional positional parameter sequence (default `{}`).
+
+Returns:
+`{EUSQL_OK, last_insert_rowid, changes}` on commit, or `{errcode, errmsg, 0}` on failure.
+
+#### `db_writer_flush`
+
+```euphoria
+public function db_writer_flush(sequence writer)
+```
+
+Wait until all previously queued writes on the Writer Actor have been committed.
+
+Parameters:
+- `writer`: handle returned by `db_writer_start()`.
+
+Returns:
+`{EUSQL_OK, total_executed, 0}` on success, or `{errcode, errmsg, 0}` on failure.
+
+#### `db_writer_stop`
+
+```euphoria
+public function db_writer_stop(sequence writer)
+```
+
+Gracefully stop the Writer Actor: closes the command queue, waits for all buffered
+writes to drain and commit, joins the worker thread, and frees the channel.
+
+Parameters:
+- `writer`: handle returned by `db_writer_start()`.
+
+Returns:
+Total number of executed statements on success, or `-1` on worker failure.
+
+#### `db_read_pool_create`
+
+```euphoria
+public function db_read_pool_create(sequence path, integer num_workers = 0, sequence opts = {})
+```
+
+Create a parallel WAL Read Pool where each worker owns an independent read-only connection.
+
+Parameters:
+- `path`: path to an existing SQLite database (recommended: WAL mode).
+- `num_workers`: worker thread count (`<= 0` selects `min(thread_cpu_count(), 4)`).
+- `opts`: optional `{key, value}` pairs:
+  - `{"queue_cap", n}` — bounded request queue capacity (default `max(16, num_workers * 8)`).
+  - `{"busy_timeout", ms}` — SQLite busy timeout (default `5000`).
+
+Returns:
+Read pool handle sequence to pass to `db_pool_query()`, `db_pool_map_queries()`, and `db_read_pool_shutdown()`.
+
+#### `db_pool_query`
+
+```euphoria
+public function db_pool_query(sequence pool, sequence sql, sequence params = {})
+```
+
+Execute a single read-only query on the Read Pool and return its result.
+
+Parameters:
+- `pool`: handle returned by `db_read_pool_create()`.
+- `sql`: UTF-8 SQL read query.
+- `params`: optional positional parameter sequence (default `{}`).
+
+Returns:
+`{EUSQL_OK, rows}` on success, or `{errcode, errmsg}` on failure.
+
+#### `db_pool_map_queries`
+
+```euphoria
+public function db_pool_map_queries(sequence pool, sequence queries)
+```
+
+Execute a batch of read-only queries in parallel across the Read Pool, preserving input order.
+Uses interleaved `chan_select` send/receive so it never deadlocks even when `length(queries) > queue_cap`.
+
+Parameters:
+- `pool`: handle returned by `db_read_pool_create()`.
+- `queries`: sequence where each element is either a SQL string `"SELECT ..."` or `{sql, params}`.
+
+Returns:
+Sequence of `{EUSQL_OK, rows}` / `{errcode, errmsg}` results aligned with `queries`.
+
+#### `db_read_pool_shutdown`
+
+```euphoria
+public procedure db_read_pool_shutdown(sequence pool)
+```
+
+Gracefully shut down a Read Pool: closes the request queue, joins all worker threads,
+and destroys the shared channel.
+
+Parameters:
+- `pool`: handle returned by `db_read_pool_create()`.
+
+## `stmt.e`
+
+### Constants
+
+| Name | Description |
+| :--- | :--- |
+| `SQL_NULL` | Sentinel value representing SQL `NULL` (distinguishable from `0` and `""`). |
+| `SQL_BLOB_TAG` | Internal tag identifying a wrapped binary BLOB value returned by `sql_blob()`. |
+
+### Routines
+
+#### `is_sql_null`
+
+```euphoria
+public function is_sql_null(object x)
+```
+
+Return `1` if `x` is the `SQL_NULL` sentinel, `0` otherwise.
+
+Parameters:
+- `x`: any Euphoria object.
+
+Returns:
+`1` when `x` equals `SQL_NULL`, `0` otherwise.
+
+Example:
+```euphoria
+if is_sql_null(row[2]) then
+    puts(1, "value is NULL\n")
+end if
+```
+
+#### `sql_blob`
+
+```euphoria
+public function sql_blob(sequence bytes)
+```
+
+Wrap a raw byte sequence so `stmt_bind()` and `db_exec()`/`db_query()` bind it as SQL `BLOB`.
+
+Parameters:
+- `bytes`: sequence of byte integers (`0..255`), may contain embedded `0` bytes.
+
+Returns:
+A tagged BLOB sequence `{SQL_BLOB_TAG, bytes}` safe to pass across threads.
+
+Example:
+```euphoria
+db_exec(db, "INSERT INTO files (data) VALUES (?1)", {sql_blob({0, 1, 255, 0})})
+```
+
+#### `is_sql_blob`
+
+```euphoria
+public function is_sql_blob(object x)
+```
+
+Return `1` if `x` is a BLOB wrapper created by `sql_blob()` or returned from a `BLOB` column.
+
+Parameters:
+- `x`: any Euphoria object.
+
+Returns:
+`1` if `x` is a tagged BLOB, `0` otherwise.
+
+#### `blob_bytes`
+
+```euphoria
+public function blob_bytes(sequence x)
+```
+
+Extract the raw byte sequence from a tagged BLOB wrapper (or return `bytes` as-is if already raw).
+
+Parameters:
+- `x`: a tagged BLOB returned by `sql_blob()` or a `BLOB` column query result.
+
+Returns:
+The underlying sequence of byte integers.
+
+#### `stmt_errcode`
+
+```euphoria
+public function stmt_errcode()
+```
+
+Return the SQLite error code captured on the current OS thread by the most recent call.
+
+Returns:
+Integer error code (`EUSQL_OK`, `EUSQL_ERROR`, `EUSQL_BUSY`, `EUSQL_CONSTRAINT`, etc.).
+
+#### `stmt_errmsg`
+
+```euphoria
+public function stmt_errmsg()
+```
+
+Return the SQLite error message captured on the current OS thread by the most recent call.
+Backed by a `_Thread_local` buffer in the C shim (`[RISK-042]`).
+
+Returns:
+UTF-8 string describing the last error, or `""` when the last call succeeded.
+
+#### `stmt_prepare`
+
+```euphoria
+public function stmt_prepare(atom db, sequence sql)
+```
+
+Compile a SQL statement into a reusable prepared statement handle.
+
+Parameters:
+- `db`: database handle returned by `db_open()`.
+- `sql`: UTF-8 SQL statement text.
+
+Returns:
+Non-zero statement handle on success, or `0` on failure (check `stmt_errmsg()`).
+
+Example:
+```euphoria
+atom st = stmt_prepare(db, "INSERT INTO users (name) VALUES (?1)")
+```
+
+#### `stmt_bind`
+
+```euphoria
+public function stmt_bind(atom stmt, integer index, object val)
+```
+
+Bind a single parameter at 1-based position `index` using smart type mapping:
+- `SQL_NULL` -> SQL `NULL`
+- `sql_blob(bytes)` -> SQL `BLOB` (handles embedded `0` bytes and empty blobs)
+- `integer` or exact 64-bit integral `atom` -> SQL `INTEGER` (`int64_t`)
+- fractional / out-of-range `atom` -> SQL `REAL` (`double`)
+- `sequence` -> SQL `TEXT` (UTF-8 bytes)
+
+Parameters:
+- `stmt`: prepared statement handle.
+- `index`: 1-based parameter position.
+- `val`: Euphoria value to bind.
+
+Returns:
+`EUSQL_OK` (`0`) on success, or a SQLite error code on failure.
+
+#### `stmt_bind_all`
+
+```euphoria
+public function stmt_bind_all(atom stmt, sequence params)
+```
+
+Bind a sequence of positional parameters (`params[1]` -> `?1`, `params[2]` -> `?2`, ...).
+
+Parameters:
+- `stmt`: prepared statement handle.
+- `params`: sequence of Euphoria values.
+
+Returns:
+`EUSQL_OK` (`0`) on success, or the first SQLite error code encountered.
+
+#### `stmt_step`
+
+```euphoria
+public function stmt_step(atom stmt)
+```
+
+Advance a prepared statement by one step.
+
+Parameters:
+- `stmt`: prepared statement handle.
+
+Returns:
+`EUSQL_ROW` (`100`) if a row is available, `EUSQL_DONE` (`101`) when finished,
+`EUSQL_INTERRUPT` (`9`) if cancelled, or a SQLite error code.
+
+#### `stmt_reset`
+
+```euphoria
+public function stmt_reset(atom stmt)
+```
+
+Reset a prepared statement so it can be executed again (keeps existing bindings).
+
+Parameters:
+- `stmt`: prepared statement handle.
+
+Returns:
+`EUSQL_OK` (`0`) on success, or a SQLite error code.
+
+#### `stmt_clear_bindings`
+
+```euphoria
+public function stmt_clear_bindings(atom stmt)
+```
+
+Reset all bound parameters of a prepared statement back to SQL `NULL`.
+
+Parameters:
+- `stmt`: prepared statement handle.
+
+Returns:
+`EUSQL_OK` (`0`) on success, or a SQLite error code.
+
+#### `stmt_col_count`
+
+```euphoria
+public function stmt_col_count(atom stmt)
+```
+
+Return the number of result columns in a prepared statement.
+
+Parameters:
+- `stmt`: prepared statement handle.
+
+Returns:
+Column count (`0` for non-query statements or invalid handle).
+
+#### `stmt_columns`
+
+```euphoria
+public function stmt_columns(atom stmt)
+```
+
+Return the column names of a prepared statement as a sequence of strings.
+
+Parameters:
+- `stmt`: prepared statement handle.
+
+Returns:
+Sequence of column name strings in result order.
+
+#### `stmt_col_value`
+
+```euphoria
+public function stmt_col_value(atom stmt, integer col)
+```
+
+Read the value of 0-based column `col` from the current row of `stmt`.
+
+Parameters:
+- `stmt`: prepared statement handle positioned at `EUSQL_ROW`.
+- `col`: 0-based column index.
+
+Returns:
+Decoded Euphoria value: `integer`/`atom`, UTF-8 string, `sql_blob(bytes)`, or `SQL_NULL`.
+
+#### `stmt_row`
+
+```euphoria
+public function stmt_row(atom stmt)
+```
+
+Read the entire current row of a prepared statement as a sequence of column values.
+
+Parameters:
+- `stmt`: prepared statement handle positioned at `EUSQL_ROW`.
+
+Returns:
+Sequence of column values in result order.
+
+#### `stmt_row_pairs`
+
+```euphoria
+public function stmt_row_pairs(atom stmt, sequence cols = {})
+```
+
+Read the current row as a sequence of `{column_name, value}` pairs (pure sequence, thread-safe).
+
+Parameters:
+- `stmt`: prepared statement handle positioned at `EUSQL_ROW`.
+- `cols`: optional pre-fetched column names from `stmt_columns(stmt)`.
+
+Returns:
+Sequence of `{name, value}` pairs.
+
+#### `stmt_query_all`
+
+```euphoria
+public function stmt_query_all(atom stmt)
+```
+
+Execute a prepared statement to completion and collect all returned rows.
+
+Parameters:
+- `stmt`: prepared statement handle (already bound if it has parameters).
+
+Returns:
+Sequence of rows on success, or `-1` on error (inspect `stmt_errcode()` / `stmt_errmsg()`).
+
+#### `stmt_finalize`
+
+```euphoria
+public function stmt_finalize(atom stmt)
+```
+
+Finalize a prepared statement and release its SQLite resources.
+Safe to call with `0`.
+
+Parameters:
+- `stmt`: prepared statement handle.
+
+Returns:
+`EUSQL_OK` (`0`) on success, or a SQLite error code.
