@@ -29,6 +29,8 @@ enum {
     EUSQL_OK         = 0,
     EUSQL_ERROR      = 1,
     EUSQL_BUSY       = 5,
+    EUSQL_LOCKED     = 6,
+    EUSQL_INTERRUPT  = 9,
     EUSQL_CONSTRAINT = 19,
     EUSQL_MISUSE     = 21,
     EUSQL_ROW        = 100,
@@ -46,22 +48,32 @@ enum {
 
 /* Open flags (subset of SQLITE_OPEN_*). */
 enum {
-    EUSQL_OPEN_READONLY = 0x00000001,
-    EUSQL_OPEN_DEFAULT  = 0x00000006, /* READWRITE | CREATE */
-    EUSQL_OPEN_URI      = 0x00000040
+    EUSQL_OPEN_READONLY  = 0x00000001,
+    EUSQL_OPEN_READWRITE = 0x00000002,
+    EUSQL_OPEN_CREATE    = 0x00000004,
+    EUSQL_OPEN_DEFAULT   = 0x00000006, /* READWRITE | CREATE */
+    EUSQL_OPEN_URI       = 0x00000040,
+    EUSQL_OPEN_MEMORY    = 0x00000080
 };
 
-/* Connection & diagnostics (Phase 1 minimal surface; expanded in Phase 2). */
+/* Connection, diagnostics, and database control. */
 EUSQLITE_API const char *eusql_version(void);
 EUSQLITE_API eusql_db_t  eusql_open(const char *path, int flags);
 EUSQLITE_API int         eusql_close(eusql_db_t db);
 EUSQLITE_API int         eusql_exec(eusql_db_t db, const char *sql);
 EUSQLITE_API int         eusql_errcode(void);
 EUSQLITE_API const char *eusql_errmsg(void);
+EUSQLITE_API int64_t     eusql_last_insert_rowid(eusql_db_t db);
+EUSQLITE_API int         eusql_changes(eusql_db_t db);
+EUSQLITE_API int         eusql_busy_timeout(eusql_db_t db, int ms);
+EUSQLITE_API void        eusql_interrupt(eusql_db_t db);
+EUSQLITE_API int         eusql_backup(eusql_db_t src_db, const char *dest_path);
+EUSQLITE_API int         eusql_backup_db(eusql_db_t src_db, eusql_db_t dest_db);
 
-/* Prepared statements (Phase 1 minimal surface; expanded in Phase 2). */
+/* Prepared statements. */
 EUSQLITE_API eusql_stmt_t eusql_prepare(eusql_db_t db, const char *sql, int sql_len);
 EUSQLITE_API int          eusql_reset(eusql_stmt_t stmt);
+EUSQLITE_API int          eusql_clear_bindings(eusql_stmt_t stmt);
 EUSQLITE_API int          eusql_finalize(eusql_stmt_t stmt);
 
 EUSQLITE_API int eusql_bind_null(eusql_stmt_t stmt, int index);
@@ -72,6 +84,7 @@ EUSQLITE_API int eusql_bind_blob(eusql_stmt_t stmt, int index, const void *data,
 
 EUSQLITE_API int         eusql_step(eusql_stmt_t stmt);
 EUSQLITE_API int         eusql_col_count(eusql_stmt_t stmt);
+EUSQLITE_API const char *eusql_col_name(eusql_stmt_t stmt, int col);
 EUSQLITE_API int         eusql_col_type(eusql_stmt_t stmt, int col);
 EUSQLITE_API int64_t     eusql_col_int64(eusql_stmt_t stmt, int col);
 EUSQLITE_API double      eusql_col_double(eusql_stmt_t stmt, int col);

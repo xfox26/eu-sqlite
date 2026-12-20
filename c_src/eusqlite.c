@@ -4,9 +4,47 @@
 
 #include <string.h>
 
-#define EUSQL_ERRMSG_CAP 512
+#if defined(_WIN32)
+  #include <windows.h>
+  static INIT_ONCE g_sqlite_init_once = INIT_ONCE_STATIC_INIT;
+  static int g_sqlite_init_rc = SQLITE_OK;
 
-/* Per-thread diagnostic snapshot (RISK-042). */
+  static BOOL CALLBACK eusql_init_cb(PINIT_ONCE once, PVOID param, PVOID *ctx) {
+      (void)once;
+      (void)param;
+      (void)ctx;
+      g_sqlite_init_rc = sqlite3_initialize();
+      return TRUE;
+  }
+
+  static int eusql_ensure_init(void) {
+      InitOnceExecuteOnce(&g_sqlite_init_once, eusql_init_cb, NULL, NULL);
+      return g_sqlite_init_rc;
+  }
+#else
+  #include <pthread.h>
+  static pthread_once_t g_sqlite_init_once = PTHREAD_ONCE_INIT;
+  static int g_sqlite_init_rc = SQLITE_OK;
+
+  static void eusql_init_fn(void) {
+      g_sqlite_init_rc = sqlite3_initialize();
+  }
+
+  static int eusql_ensure_init(void) {
+      pthread_once(&g_sqlite_init_once, eusql_init_fn);
+      return g_sqlite_init_rc;
+  }
+#endif
+
+#define EUSQL_ERRMSG_CAP       512
+#define EUSQL_BACKUP_PAGES     64
+#define EUSQL_BACKUP_SLEEP_MS  5
+#define EUSQL_BACKUP_MAX_WAIT  5000
+
+/* Per-thread diagnostic snapshot (RISK-042).
+ * Copies sqlite3_errmsg() immediately so later calls on any handle
+ * or closing the db never invalidates the returned pointer.
+ */
 static _Thread_local int  tls_errcode = EUSQL_OK;
 static _Thread_local char tls_errmsg[EUSQL_ERRMSG_CAP];
 
@@ -58,8 +96,16 @@ EUSQLITE_API eusql_db_t eusql_open(const char *path, int flags) {
         set_err(SQLITE_MISUSE, "path is NULL");
         return 0;
     }
+    int init_rc = eusql_ensure_init();
+    if (init_rc != SQLITE_OK) {
+        set_err(init_rc, sqlite3_errstr(init_rc));
+        return 0;
+    }
     int open_flags = (flags == 0) ? (SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE) : flags;
-    /* Ensure serialized mode explicitly (matches -DSQLITE_THREADSAFE=1). */
+    /* Ensure serialized mode explicitly (matches -DSQLITE_THREADSAFE=1)
+     * and keeps cross-thread eusql_interrupt() safe.
+     */
+    open_flags &= ~SQLITE_OPEN_NOMUTEX;
     open_flags |= SQLITE_OPEN_FULLMUTEX;
 
     sqlite3 *db = NULL;
@@ -107,6 +153,121 @@ EUSQLITE_API int eusql_exec(eusql_db_t db_handle, const char *sql) {
     return EUSQL_OK;
 }
 
+EUSQLITE_API int64_t eusql_last_insert_rowid(eusql_db_t db_handle) {
+    if (db_handle == 0) {
+        return 0;
+    }
+    return (int64_t)sqlite3_last_insert_rowid((sqlite3 *)(uintptr_t)db_handle);
+}
+
+EUSQLITE_API int eusql_changes(eusql_db_t db_handle) {
+    if (db_handle == 0) {
+        return 0;
+    }
+    return sqlite3_changes((sqlite3 *)(uintptr_t)db_handle);
+}
+
+EUSQLITE_API int eusql_busy_timeout(eusql_db_t db_handle, int ms) {
+    if (db_handle == 0) {
+        set_err(SQLITE_MISUSE, "invalid database handle");
+        return SQLITE_MISUSE;
+    }
+    if (ms < 0) {
+        ms = 0;
+    }
+    sqlite3 *db = (sqlite3 *)(uintptr_t)db_handle;
+    int rc = sqlite3_busy_timeout(db, ms);
+    capture_db_err(db, rc);
+    return rc;
+}
+
+EUSQLITE_API void eusql_interrupt(eusql_db_t db_handle) {
+    if (db_handle == 0) {
+        return;
+    }
+    sqlite3_interrupt((sqlite3 *)(uintptr_t)db_handle);
+}
+
+EUSQLITE_API int eusql_backup_db(eusql_db_t src_handle, eusql_db_t dest_handle) {
+    if (src_handle == 0 || dest_handle == 0) {
+        set_err(SQLITE_MISUSE, "invalid source or destination database handle");
+        return SQLITE_MISUSE;
+    }
+    if (src_handle == dest_handle) {
+        set_err(SQLITE_MISUSE, "source and destination handles must differ");
+        return SQLITE_MISUSE;
+    }
+
+    sqlite3 *src = (sqlite3 *)(uintptr_t)src_handle;
+    sqlite3 *dest = (sqlite3 *)(uintptr_t)dest_handle;
+    sqlite3_backup *bk = sqlite3_backup_init(dest, "main", src, "main");
+    if (bk == NULL) {
+        int rc = sqlite3_errcode(dest);
+        if (rc == SQLITE_OK) {
+            rc = SQLITE_ERROR;
+        }
+        capture_db_err(dest, rc);
+        return rc;
+    }
+
+    int rc = SQLITE_OK;
+    int waited_ms = 0;
+    do {
+        rc = sqlite3_backup_step(bk, EUSQL_BACKUP_PAGES);
+        if (rc == SQLITE_OK) {
+            waited_ms = 0;
+        } else if (rc == SQLITE_BUSY || rc == SQLITE_LOCKED) {
+            if (waited_ms >= EUSQL_BACKUP_MAX_WAIT) {
+                break;
+            }
+            sqlite3_sleep(EUSQL_BACKUP_SLEEP_MS);
+            waited_ms += EUSQL_BACKUP_SLEEP_MS;
+        }
+    } while (rc == SQLITE_OK || rc == SQLITE_BUSY || rc == SQLITE_LOCKED);
+
+    int finish_rc = sqlite3_backup_finish(bk);
+    if (rc != SQLITE_DONE) {
+        capture_db_err(dest, rc);
+        return rc;
+    }
+    if (finish_rc != SQLITE_OK) {
+        capture_db_err(dest, finish_rc);
+        return finish_rc;
+    }
+
+    clear_err();
+    return EUSQL_OK;
+}
+
+EUSQLITE_API int eusql_backup(eusql_db_t src_handle, const char *dest_path) {
+    if (src_handle == 0 || dest_path == NULL || dest_path[0] == '\0') {
+        set_err(SQLITE_MISUSE, "invalid source handle or destination path");
+        return SQLITE_MISUSE;
+    }
+
+    eusql_db_t dest_handle = eusql_open(dest_path, EUSQL_OPEN_DEFAULT);
+    if (dest_handle == 0) {
+        /* TLS error already populated by eusql_open(). */
+        return tls_errcode;
+    }
+
+    int rc = eusql_backup_db(src_handle, dest_handle);
+    int saved_err = tls_errcode;
+    char saved_msg[EUSQL_ERRMSG_CAP];
+    memcpy(saved_msg, tls_errmsg, sizeof(saved_msg));
+
+    int close_rc = eusql_close(dest_handle);
+    if (rc != EUSQL_OK) {
+        set_err(saved_err, saved_msg);
+        return rc;
+    }
+    if (close_rc != EUSQL_OK) {
+        return close_rc;
+    }
+    clear_err();
+    return EUSQL_OK;
+}
+
 EUSQLITE_API eusql_stmt_t eusql_prepare(eusql_db_t db_handle, const char *sql, int sql_len) {
     if (db_handle == 0 || sql == NULL) {
         set_err(SQLITE_MISUSE, "invalid handle or SQL");
@@ -134,6 +295,17 @@ EUSQLITE_API int eusql_reset(eusql_stmt_t stmt_handle) {
     }
     sqlite3_stmt *stmt = (sqlite3_stmt *)(uintptr_t)stmt_handle;
     int rc = sqlite3_reset(stmt);
+    capture_db_err(sqlite3_db_handle(stmt), rc);
+    return rc;
+}
+
+EUSQLITE_API int eusql_clear_bindings(eusql_stmt_t stmt_handle) {
+    if (stmt_handle == 0) {
+        set_err(SQLITE_MISUSE, "invalid statement handle");
+        return SQLITE_MISUSE;
+    }
+    sqlite3_stmt *stmt = (sqlite3_stmt *)(uintptr_t)stmt_handle;
+    int rc = sqlite3_clear_bindings(stmt);
     capture_db_err(sqlite3_db_handle(stmt), rc);
     return rc;
 }
@@ -188,6 +360,12 @@ EUSQLITE_API int eusql_bind_text(eusql_stmt_t stmt_handle, int index, const char
         return SQLITE_MISUSE;
     }
     if (text == NULL) {
+        if (len == 0) {
+            sqlite3_stmt *stmt = (sqlite3_stmt *)(uintptr_t)stmt_handle;
+            int rc = sqlite3_bind_text(stmt, index, "", 0, SQLITE_TRANSIENT);
+            capture_db_err(sqlite3_db_handle(stmt), rc);
+            return rc;
+        }
         return eusql_bind_null(stmt_handle, index);
     }
     sqlite3_stmt *stmt = (sqlite3_stmt *)(uintptr_t)stmt_handle;
@@ -202,6 +380,10 @@ EUSQLITE_API int eusql_bind_blob(eusql_stmt_t stmt_handle, int index, const void
         set_err(SQLITE_MISUSE, "invalid statement handle");
         return SQLITE_MISUSE;
     }
+    if (len < 0) {
+        set_err(SQLITE_MISUSE, "negative blob length");
+        return SQLITE_MISUSE;
+    }
     if (data == NULL) {
         if (len == 0) {
             sqlite3_stmt *stmt = (sqlite3_stmt *)(uintptr_t)stmt_handle;
@@ -210,10 +392,6 @@ EUSQLITE_API int eusql_bind_blob(eusql_stmt_t stmt_handle, int index, const void
             return rc;
         }
         return eusql_bind_null(stmt_handle, index);
-    }
-    if (len < 0) {
-        set_err(SQLITE_MISUSE, "negative blob length");
-        return SQLITE_MISUSE;
     }
     sqlite3_stmt *stmt = (sqlite3_stmt *)(uintptr_t)stmt_handle;
     int rc = sqlite3_bind_blob(stmt, index, data, len, SQLITE_TRANSIENT);
@@ -237,6 +415,14 @@ EUSQLITE_API int eusql_col_count(eusql_stmt_t stmt_handle) {
         return 0;
     }
     return sqlite3_column_count((sqlite3_stmt *)(uintptr_t)stmt_handle);
+}
+
+EUSQLITE_API const char *eusql_col_name(eusql_stmt_t stmt_handle, int col) {
+    if (stmt_handle == 0) {
+        return "";
+    }
+    const char *name = sqlite3_column_name((sqlite3_stmt *)(uintptr_t)stmt_handle, col);
+    return (name != NULL) ? name : "";
 }
 
 EUSQLITE_API int eusql_col_type(eusql_stmt_t stmt_handle, int col) {
