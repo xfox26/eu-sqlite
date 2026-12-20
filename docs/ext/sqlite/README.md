@@ -27,4 +27,4 @@ _ = db_close(db)
 
 - [API Reference](./API.md) — Auto-generated reference for `loader.e`, `sqlite.e`, `sqlite_threaded.e`, and `stmt.e`
 - [Threading & Concurrency Guide](./THREADING.md) — Writer Actor, WAL Read Pool, and thread-safety contract
-- [Demos](../../../demo/ext/sqlite/README.md) — Progressive runnable examples (Phase 4)
+- [Demos](../../../demo/ext/sqlite/README.md) — Progressive runnable examples

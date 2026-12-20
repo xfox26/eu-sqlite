@@ -2,7 +2,7 @@
 
 Embedded relational database extension for **Threaded Euphoria**, built on the official **SQLite 3.x** amalgamation (Public Domain) with zero external runtime dependencies.
 
-> **Status:** Phase 3 complete (idiomatic 2-layer Euphoria API, Writer Actor with bounded backpressure, WAL Read Pool, and unified `docs/ext/sqlite/` generated & verified). Phase 4 pending.
+> **Status:** Phase 4 complete (4 demos and 3 test suites passing 171/171 across Linux `eui`/`euc`, Windows x64, Windows x86/WOW64, plus C ASan/UBSan/LSan and TSan clean). Phase 5 pending.
 
 Planned features:
 - Single self-contained shared library (`libeusqlite.so` / `eusqlite.dll`) with WAL, FTS5, R-Tree, math functions, `dbstat`, and foreign keys enabled by default.

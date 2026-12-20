@@ -5,6 +5,8 @@ All notable changes to **eu-sqlite** are documented in this file.
 ## [Unreleased]
 
 ### Added
+- Phase 4: 4 progressive demos in `demo/ext/sqlite/` (`01_basic_crud.ex`, `02_fts5_and_json.ex`, `03_wal_parallel_readers_and_writer.ex`, `04_online_backup_and_cancel.ex`) plus `demo/ext/sqlite/README.md` (English).
+- Phase 4: 3 test suites in `tests/` (`t_sqlite_core.e` — 85 checks, `t_sqlite_types.e` — 53 checks, `t_sqlite_threaded.e` — 33 checks; 171 total) verified across Linux x64 (`eui` and `euc`), Windows x64 (`eui.exe` on NTFS), and Windows x86 (`eui.exe` WOW64 on NTFS), plus C ASan/UBSan/LSan and TSan `2/2` clean.
 - Phase 3: `include/ext/sqlite/loader.e` (adapted from `LOADER_TEMPLATE.e`, no `SetDllDirectoryW`, `object env_eudir`, cross-arch `EU_C_INT64`/`EU_C_PTR`, Windows 32-bit `'+'` `cdecl` helper, all 30 C shim bindings and constants).
 - Phase 3: `include/ext/sqlite/stmt.e` (Layer 2 prepared statement reuse, `SQL_NULL` / `is_sql_null(x)`, `sql_blob(bytes)` / `is_sql_blob(x)` / `blob_bytes(x)`, smart binding, `stmt_columns`, `stmt_row`, `stmt_row_pairs`, `stmt_query_all`, `stmt_errcode`/`stmt_errmsg`).
 - Phase 3: `include/ext/sqlite/sqlite.e` (Layer 1 API: `db_open` with disk WAL/`busy_timeout=5000`/`foreign_keys=ON` defaults, `db_close`, `db_exec`, `db_query`, `db_query_one`, `db_scalar`, `db_begin`/`db_commit`/`db_rollback`, `db_transaction` via `std/try.e`, `db_last_insert_rowid`, `db_changes`, `db_busy_timeout`, `db_interrupt`, `db_backup`, `db_backup_db`, `db_version`, `db_errcode`, `db_errmsg`).
