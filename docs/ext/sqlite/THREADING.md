@@ -3,7 +3,7 @@
 ## Thread-Safety Contract
 
 - **SQLite threading mode:** compiled with `-DSQLITE_THREADSAFE=1` and opened with `SQLITE_OPEN_FULLMUTEX` (Serialized mode). First-time `sqlite3_initialize()` is guarded with `pthread_once` (POSIX) / `InitOnceExecuteOnce` (Windows) so concurrent `db_open()` calls across threads are race-free.
-- **Error reporting (`[RISK-042]`):** `db_errcode()` / `db_errmsg()` and `stmt_errcode()` / `stmt_errmsg()` read from a per-thread (`_Thread_local`) 512-byte buffer copied immediately after each SQLite call. Errors from one thread never overwrite errors on another thread, and messages remain valid even after `db_close()`.
+- **Error reporting (`[RISK-042]`):** `db_errcode()` / `db_errmsg()` and `stmt_errcode()` / `stmt_errmsg()` read from a per-thread 512-byte buffer (`_Thread_local` on POSIX/Linux; native Win32 `TlsAlloc`/`TlsGetValue`/`TlsSetValue` + `DllMain(DLL_THREAD_DETACH)` on Windows — zero `libwinpthread-1.dll` dependency on any MinGW toolchain, `[EINS-013]`). Messages remain valid even after `db_close()`.
 - **Database handles:** SQLite serializes calls on a single handle, so cross-thread `db_interrupt(db)` and `db_transaction(db, rid, args)` (via `std/try.e`) are safe. However, **do not share one prepared statement handle (`stmt`) across threads** — prepare statements on the owning thread.
 - **Pure sequences across threads:** `SQL_NULL`, `sql_blob(bytes)`, `stmt_row_pairs()`, Writer Actor handles, and Read Pool handles are plain Euphoria sequences with zero `std/map.e` handle collision risk.
 - **Shared library loading:** `loader.e` resolves `<eu_root>/lib/`, `$EUDIR/lib/`, and `./lib/` without ever calling `SetDllDirectoryW`.

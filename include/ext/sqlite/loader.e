@@ -1,12 +1,11 @@
--- Shared-library loader and low-level FFI bindings for eu-sqlite.
--- Adapted from /home/doug/eu-ecosystem/LOADER_TEMPLATE.e.
--- Search order:
---   1. <eu_root>/lib/<name>   (Bundle zero-config, relative to executable)
---   2. $EUDIR/lib/<name>      (if EUDIR is set)
---   3. ./lib/<name>           (local repo / development checkout)
---   4. <name>                 (OS standard library search path)
+--**
+-- **Low-Level FFI Loader & Constants** (`namespace eusqlite_loader`).
 --
--- Thread-safety note: never calls SetDllDirectoryW (global mutable state).
+-- Handles zero-config native library discovery (`<eu_root>/lib/`, `$EUDIR/lib/`, `./lib/`,
+-- OS fallback — never calls `SetDllDirectoryW`), defines portable cross-architecture C types
+-- (`EU_C_PTR`, `EU_C_INT64`), exports `EUSQL_*` status/type/open constants, and binds all
+-- 30 flat C shim functions (`C_EUSQL_*`). Most applications should `include ext/sqlite/sqlite.e`
+-- instead of importing this module directly.
 
 namespace eusqlite_loader
 
@@ -19,15 +18,15 @@ include std/os.e
 -- and Euphoria 4.1 / 4.2 `std/dll.e` versions (see EINS-011).
 ifdef BITS64 then
 	public constant
-		-- Pointer-width unsigned integer type (64-bit).
+		-- Pointer-width unsigned integer FFI type (`C_POINTER`; 64-bit on `BITS64`, 32-bit on `BITS32`).
 		EU_C_PTR = C_POINTER,
-		-- Byte width of a C pointer.
+		-- Byte width of a C pointer (`8` on `BITS64`, `4` on `BITS32`).
 		EU_PTR_BYTES = 8
 elsedef
 	public constant
-		-- Pointer-width unsigned integer type (32-bit).
+		-- Pointer-width unsigned integer FFI type (`C_POINTER`; 64-bit on `BITS64`, 32-bit on `BITS32`).
 		EU_C_PTR = C_POINTER,
-		-- Byte width of a C pointer.
+		-- Byte width of a C pointer (`8` on `BITS64`, `4` on `BITS32`).
 		EU_PTR_BYTES = 4
 end ifdef
 
@@ -119,8 +118,15 @@ end function
 
 --**
 -- Locate and open a shared library using the canonical zero-config Bundle search order
--- (`<eu_root>/lib/`, `$EUDIR/lib/`, `./lib/`, then OS loader fallback).
--- Never calls `SetDllDirectoryW`.
+-- (`<eu_root>/lib/`, `$EUDIR/lib/`, `./lib/`, then OS standard loader fallback).
+-- Thread-safety note: never calls `SetDllDirectoryW`.
+--
+-- Parameters:
+-- - `candidates`: sequence of library filenames to try (e.g. `{"libeusqlite.so", "libeusqlite.so.0"}`).
+-- - `display_name`: human-readable extension name for diagnostics.
+--
+-- Returns:
+-- Non-zero shared library handle from `open_dll()`, or `0` if none of the candidates could be loaded.
 public function load_ext_library(sequence candidates, sequence display_name)
 	sequence roots = {}
 	sequence eu_root = exe_eu_root()
@@ -159,7 +165,13 @@ public function load_ext_library(sequence candidates, sequence display_name)
 end function
 
 --**
--- Apply the `'+'` `cdecl` prefix automatically on Windows 32-bit builds.
+-- Apply the `'+'` `cdecl` symbol prefix automatically on Windows 32-bit builds (`[EINS-002]`).
+--
+-- Parameters:
+-- - `name`: bare C export name (e.g. `"eusql_open"`).
+--
+-- Returns:
+-- `"+" & name` on Windows 32-bit, or `name` unchanged on all other platforms.
 public function c_sym(sequence name)
 	ifdef WINDOWS then
 		ifdef BITS32 then
@@ -170,12 +182,17 @@ public function c_sym(sequence name)
 	return name
 end function
 
--- Cached native library handle (`libeusqlite.so` / `eusqlite.dll`).
+--**
+-- Cached native shared-library handle returned by `open_dll()` (`libeusqlite.so` / `eusqlite.dll`).
+-- Populated lazily on first call to `get_eusqlite_dll()`.
 public atom eusqlite_dll = 0
 
 --**
 -- Lazily load and return the native `eu-sqlite` shared library handle.
--- Aborts with a diagnostic message if the library cannot be found.
+-- Aborts with an error message on `stderr` if the library cannot be found.
+--
+-- Returns:
+-- Non-zero shared library handle (`libeusqlite.so` on Linux, `eusqlite.dll` on Windows).
 public function get_eusqlite_dll()
 	if eusqlite_dll != 0 then
 		return eusqlite_dll
@@ -196,48 +213,91 @@ end function
 
 --**
 -- Bind a C function exported by `eusqlite` using portable `cdecl` naming.
+--
+-- Parameters:
+-- - `name`: C export symbol name (without `'+'` prefix).
+-- - `args`: sequence of `std/dll.e` parameter type constants.
+-- - `ret`: `std/dll.e` return type constant.
+--
+-- Returns:
+-- Integer C routine ID suitable for `c_func()`.
 public function eusqlite_bind_func(sequence name, sequence args, atom ret)
 	atom lib = get_eusqlite_dll()
 	return define_c_func(lib, c_sym(name), args, ret)
 end function
 
 --**
--- Bind a C procedure exported by `eusqlite` using portable `cdecl` naming.
+-- Bind a C procedure (void function) exported by `eusqlite` using portable `cdecl` naming.
+--
+-- Parameters:
+-- - `name`: C export symbol name (without `'+'` prefix).
+-- - `args`: sequence of `std/dll.e` parameter type constants.
+--
+-- Returns:
+-- Integer C routine ID suitable for `c_proc()`.
 public function eusqlite_bind_proc(sequence name, sequence args)
 	atom lib = get_eusqlite_dll()
 	return define_c_proc(lib, c_sym(name), args)
 end function
 
---**
--- Bound C shim routine IDs (30 flat exports in `c_src/eusqlite.h`).
 public constant
+	-- C shim binding: `const char *eusql_version(void)` — returns embedded SQLite version string.
 	C_EUSQL_VERSION           = eusqlite_bind_func("eusql_version", {}, C_POINTER),
+	-- C shim binding: `eusql_db_t eusql_open(const char *path, int flags)` — opens a database in serialized mode.
 	C_EUSQL_OPEN              = eusqlite_bind_func("eusql_open", {C_POINTER, C_INT}, EU_C_PTR),
+	-- C shim binding: `int eusql_close(eusql_db_t db)` — closes a database handle.
 	C_EUSQL_CLOSE             = eusqlite_bind_func("eusql_close", {EU_C_PTR}, C_INT),
+	-- C shim binding: `int eusql_exec(eusql_db_t db, const char *sql)` — executes one or more SQL statements.
 	C_EUSQL_EXEC              = eusqlite_bind_func("eusql_exec", {EU_C_PTR, C_POINTER}, C_INT),
+	-- C shim binding: `int eusql_errcode(void)` — returns calling thread's last SQLite error code.
 	C_EUSQL_ERRCODE           = eusqlite_bind_func("eusql_errcode", {}, C_INT),
+	-- C shim binding: `const char *eusql_errmsg(void)` — returns calling thread's copied error message (TLS).
 	C_EUSQL_ERRMSG            = eusqlite_bind_func("eusql_errmsg", {}, C_POINTER),
+	-- C shim binding: `int64_t eusql_last_insert_rowid(eusql_db_t db)` — returns rowid of last INSERT.
 	C_EUSQL_LAST_INSERT_ROWID = eusqlite_bind_func("eusql_last_insert_rowid", {EU_C_PTR}, EU_C_INT64),
+	-- C shim binding: `int eusql_changes(eusql_db_t db)` — returns rows affected by last DML statement.
 	C_EUSQL_CHANGES           = eusqlite_bind_func("eusql_changes", {EU_C_PTR}, C_INT),
+	-- C shim binding: `int eusql_busy_timeout(eusql_db_t db, int ms)` — sets busy retry timeout in milliseconds.
 	C_EUSQL_BUSY_TIMEOUT      = eusqlite_bind_func("eusql_busy_timeout", {EU_C_PTR, C_INT}, C_INT),
+	-- C shim binding: `void eusql_interrupt(eusql_db_t db)` — cancels pending SQL operation on `db` (cross-thread safe).
 	C_EUSQL_INTERRUPT         = eusqlite_bind_proc("eusql_interrupt", {EU_C_PTR}),
+	-- C shim binding: `int eusql_backup(eusql_db_t src, const char *dest_path)` — online backup to file path.
 	C_EUSQL_BACKUP            = eusqlite_bind_func("eusql_backup", {EU_C_PTR, C_POINTER}, C_INT),
+	-- C shim binding: `int eusql_backup_db(eusql_db_t src, eusql_db_t dest)` — online backup between two open handles.
 	C_EUSQL_BACKUP_DB         = eusqlite_bind_func("eusql_backup_db", {EU_C_PTR, EU_C_PTR}, C_INT),
+	-- C shim binding: `eusql_stmt_t eusql_prepare(eusql_db_t db, const char *sql, int sql_len)` — compiles SQL statement.
 	C_EUSQL_PREPARE           = eusqlite_bind_func("eusql_prepare", {EU_C_PTR, C_POINTER, C_INT}, EU_C_PTR),
+	-- C shim binding: `int eusql_reset(eusql_stmt_t stmt)` — resets statement cursor (preserves bindings).
 	C_EUSQL_RESET             = eusqlite_bind_func("eusql_reset", {EU_C_PTR}, C_INT),
+	-- C shim binding: `int eusql_clear_bindings(eusql_stmt_t stmt)` — resets all bound parameters to SQL NULL.
 	C_EUSQL_CLEAR_BINDINGS    = eusqlite_bind_func("eusql_clear_bindings", {EU_C_PTR}, C_INT),
+	-- C shim binding: `int eusql_finalize(eusql_stmt_t stmt)` — frees prepared statement resources.
 	C_EUSQL_FINALIZE          = eusqlite_bind_func("eusql_finalize", {EU_C_PTR}, C_INT),
+	-- C shim binding: `int eusql_bind_null(eusql_stmt_t stmt, int index)` — binds SQL NULL at 1-based `index`.
 	C_EUSQL_BIND_NULL         = eusqlite_bind_func("eusql_bind_null", {EU_C_PTR, C_INT}, C_INT),
+	-- C shim binding: `int eusql_bind_int64(eusql_stmt_t stmt, int index, int64_t val)` — binds signed 64-bit integer.
 	C_EUSQL_BIND_INT64        = eusqlite_bind_func("eusql_bind_int64", {EU_C_PTR, C_INT, EU_C_INT64}, C_INT),
+	-- C shim binding: `int eusql_bind_double(eusql_stmt_t stmt, int index, double val)` — binds IEEE-754 double.
 	C_EUSQL_BIND_DOUBLE       = eusqlite_bind_func("eusql_bind_double", {EU_C_PTR, C_INT, C_DOUBLE}, C_INT),
+	-- C shim binding: `int eusql_bind_text(eusql_stmt_t stmt, int index, const char *txt, int len)` — binds UTF-8 text (copied via `SQLITE_TRANSIENT`).
 	C_EUSQL_BIND_TEXT         = eusqlite_bind_func("eusql_bind_text", {EU_C_PTR, C_INT, C_POINTER, C_INT}, C_INT),
+	-- C shim binding: `int eusql_bind_blob(eusql_stmt_t stmt, int index, const void *data, int len)` — binds raw binary bytes (copied via `SQLITE_TRANSIENT`).
 	C_EUSQL_BIND_BLOB         = eusqlite_bind_func("eusql_bind_blob", {EU_C_PTR, C_INT, C_POINTER, C_INT}, C_INT),
+	-- C shim binding: `int eusql_step(eusql_stmt_t stmt)` — advances statement execution (`EUSQL_ROW`/`EUSQL_DONE`).
 	C_EUSQL_STEP              = eusqlite_bind_func("eusql_step", {EU_C_PTR}, C_INT),
+	-- C shim binding: `int eusql_col_count(eusql_stmt_t stmt)` — returns number of result columns.
 	C_EUSQL_COL_COUNT         = eusqlite_bind_func("eusql_col_count", {EU_C_PTR}, C_INT),
+	-- C shim binding: `const char *eusql_col_name(eusql_stmt_t stmt, int col)` — returns 0-based column name string.
 	C_EUSQL_COL_NAME          = eusqlite_bind_func("eusql_col_name", {EU_C_PTR, C_INT}, C_POINTER),
+	-- C shim binding: `int eusql_col_type(eusql_stmt_t stmt, int col)` — returns fundamental column datatype (`EUSQL_TYPE_*`).
 	C_EUSQL_COL_TYPE          = eusqlite_bind_func("eusql_col_type", {EU_C_PTR, C_INT}, C_INT),
+	-- C shim binding: `int64_t eusql_col_int64(eusql_stmt_t stmt, int col)` — reads column as signed 64-bit integer.
 	C_EUSQL_COL_INT64         = eusqlite_bind_func("eusql_col_int64", {EU_C_PTR, C_INT}, EU_C_INT64),
+	-- C shim binding: `double eusql_col_double(eusql_stmt_t stmt, int col)` — reads column as IEEE-754 double.
 	C_EUSQL_COL_DOUBLE        = eusqlite_bind_func("eusql_col_double", {EU_C_PTR, C_INT}, C_DOUBLE),
+	-- C shim binding: `const char *eusql_col_text(eusql_stmt_t stmt, int col)` — returns pointer to UTF-8 column bytes.
 	C_EUSQL_COL_TEXT          = eusqlite_bind_func("eusql_col_text", {EU_C_PTR, C_INT}, C_POINTER),
+	-- C shim binding: `const void *eusql_col_blob(eusql_stmt_t stmt, int col)` — returns pointer to raw binary column bytes.
 	C_EUSQL_COL_BLOB          = eusqlite_bind_func("eusql_col_blob", {EU_C_PTR, C_INT}, C_POINTER),
+	-- C shim binding: `int eusql_col_bytes(eusql_stmt_t stmt, int col)` — returns byte length of text or blob column.
 	C_EUSQL_COL_BYTES         = eusqlite_bind_func("eusql_col_bytes", {EU_C_PTR, C_INT}, C_INT)

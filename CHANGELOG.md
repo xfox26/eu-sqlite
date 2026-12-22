@@ -2,6 +2,11 @@
 
 All notable changes to **eu-sqlite** are documented in this file.
 
+## [Unreleased]
+
+### Fixed
+- Documentation: fixed broken `## Modules` anchors in `docs/ext/sqlite/API.md` (via updated `gen_ext_docs.py`), documented all 30 `C_EUSQL_*` bindings individually, documented `eusqlite_dll` variable, deduplicated `EU_C_PTR`/`EU_PTR_BYTES` across `BITS64`/`BITS32`, added full `Parameters:`/`Returns:` to `loader.e` routines, and added explicit API layer guides (Layer 1 Simple, Layer 2 Complete/Statements, Layer 2 Threaded, Low-Level FFI Loader) in `docs/ext/sqlite/README.md`, `README.md`, and `API.md`.
+
 ## [0.1.0] - 2026-12-19
 
 ### Added

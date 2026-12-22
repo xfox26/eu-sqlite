@@ -1,5 +1,12 @@
--- Layer 2 prepared statement API and SQL value sentinels for eu-sqlite.
--- Zero raw pointers or double-pointer structs are exposed to callers.
+--**
+-- **Layer 2 — Complete API (Prepared Statements & Value Sentinels)** (`namespace sqlite_stmt`).
+--
+-- Provides full control over reusable compiled SQL statements (`stmt_prepare`, `stmt_bind`,
+-- `stmt_step`, `stmt_reset`, `stmt_clear_bindings`, `stmt_columns`, `stmt_row_pairs`,
+-- `stmt_finalize`) plus explicit type wrappers (`SQL_NULL` / `is_sql_null`,
+-- `sql_blob` / `is_sql_blob` / `blob_bytes`). Automatically re-exported by `ext/sqlite/sqlite.e`.
+--
+-- **Thread-safety note:** do not share a single `stmt` handle across OS threads.
 
 namespace sqlite_stmt
 

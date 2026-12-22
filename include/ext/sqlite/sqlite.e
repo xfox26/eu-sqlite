@@ -1,7 +1,13 @@
--- Layer 1 idiomatic "Euphoria style" API for eu-sqlite.
--- Opens disk databases with sensible defaults (WAL, busy_timeout=5000, foreign_keys=ON)
--- and exposes zero C structs or raw pointers.
--- Also publicly re-exports `ext/sqlite/stmt.e` and `ext/sqlite/loader.e` constants.
+--**
+-- **Layer 1 — Simple API ("Euphoria style")** for `eu-sqlite` (`namespace sqlite`).
+--
+-- Recommended entry point for everyday database usage: `include ext/sqlite/sqlite.e`.
+-- Opens on-disk databases with sensible defaults (`WAL`, `busy_timeout=5000`, `foreign_keys=ON`),
+-- exposes zero C structs or raw pointers, and automatically re-exports
+-- `ext/sqlite/stmt.e` (Layer 2 prepared statements & `SQL_NULL`/`sql_blob`) and
+-- `ext/sqlite/loader.e` (`EUSQL_*` status/type/open constants).
+--
+-- For multithreaded writes and parallel WAL reads, also import `ext/sqlite/sqlite_threaded.e`.
 
 namespace sqlite
 

@@ -4,119 +4,24 @@
 
 ## Modules
 
-- [`loader.e`](#loader) — 5 routines, 55 constants
-- [`sqlite.e`](#sqlite) — 19 routines, 0 constants
-- [`sqlite_threaded.e`](#sqlite-threaded) — 10 routines, 0 constants
-- [`stmt.e`](#stmt) — 19 routines, 2 constants
-
-## `loader.e`
-
-### Constants
-
-| Name | Description |
-| :--- | :--- |
-| `EU_C_PTR` | Pointer-width unsigned integer type (64-bit). |
-| `EU_PTR_BYTES` | Byte width of a C pointer. |
-| `EU_C_PTR` | Pointer-width unsigned integer type (32-bit). |
-| `EU_PTR_BYTES` | Byte width of a C pointer. |
-| `EU_C_INT64` | Signed 64-bit integer type matching C `int64_t` across 32-bit and 64-bit builds. |
-| `EUSQL_OK` | Operation succeeded. |
-| `EUSQL_ERROR` | Generic SQLite runtime or SQL error. |
-| `EUSQL_BUSY` | Database file is locked by another writer. |
-| `EUSQL_LOCKED` | Table in the database is locked. |
-| `EUSQL_INTERRUPT` | Operation was cancelled by `db_interrupt()`. |
-| `EUSQL_CONSTRAINT` | Abort due to constraint violation (UNIQUE, FOREIGN KEY, CHECK, etc.). |
-| `EUSQL_MISUSE` | Library used incorrectly (e.g. invalid handle). |
-| `EUSQL_ROW` | `stmt_step()` has another row ready. |
-| `EUSQL_DONE` | `stmt_step()` has finished executing. |
-| `EUSQL_TYPE_INTEGER` | 64-bit signed integer column value. |
-| `EUSQL_TYPE_FLOAT` | 64-bit IEEE-754 floating-point column value. |
-| `EUSQL_TYPE_TEXT` | UTF-8 text string column value. |
-| `EUSQL_TYPE_BLOB` | Raw binary byte sequence column value. |
-| `EUSQL_TYPE_NULL` | SQL NULL column value. |
-| `EUSQL_OPEN_READONLY` | Open the database in read-only mode. |
-| `EUSQL_OPEN_READWRITE` | Open the database for reading and writing. |
-| `EUSQL_OPEN_CREATE` | Create the database file if it does not exist. |
-| `EUSQL_OPEN_DEFAULT` | Default open flags (`READWRITE \| CREATE`). |
-| `EUSQL_OPEN_URI` | Interpret the database path as a SQLite URI. |
-| `EUSQL_OPEN_MEMORY` | Open the database as an in-memory database. |
-| `C_EUSQL_VERSION` | Bound C shim routine IDs (30 flat exports in `c_src/eusqlite.h`). |
-| `C_EUSQL_OPEN` | Bound C shim routine IDs (30 flat exports in `c_src/eusqlite.h`). |
-| `C_EUSQL_CLOSE` | Bound C shim routine IDs (30 flat exports in `c_src/eusqlite.h`). |
-| `C_EUSQL_EXEC` | Bound C shim routine IDs (30 flat exports in `c_src/eusqlite.h`). |
-| `C_EUSQL_ERRCODE` | Bound C shim routine IDs (30 flat exports in `c_src/eusqlite.h`). |
-| `C_EUSQL_ERRMSG` | Bound C shim routine IDs (30 flat exports in `c_src/eusqlite.h`). |
-| `C_EUSQL_LAST_INSERT_ROWID` | Bound C shim routine IDs (30 flat exports in `c_src/eusqlite.h`). |
-| `C_EUSQL_CHANGES` | Bound C shim routine IDs (30 flat exports in `c_src/eusqlite.h`). |
-| `C_EUSQL_BUSY_TIMEOUT` | Bound C shim routine IDs (30 flat exports in `c_src/eusqlite.h`). |
-| `C_EUSQL_INTERRUPT` | Bound C shim routine IDs (30 flat exports in `c_src/eusqlite.h`). |
-| `C_EUSQL_BACKUP` | Bound C shim routine IDs (30 flat exports in `c_src/eusqlite.h`). |
-| `C_EUSQL_BACKUP_DB` | Bound C shim routine IDs (30 flat exports in `c_src/eusqlite.h`). |
-| `C_EUSQL_PREPARE` | Bound C shim routine IDs (30 flat exports in `c_src/eusqlite.h`). |
-| `C_EUSQL_RESET` | Bound C shim routine IDs (30 flat exports in `c_src/eusqlite.h`). |
-| `C_EUSQL_CLEAR_BINDINGS` | Bound C shim routine IDs (30 flat exports in `c_src/eusqlite.h`). |
-| `C_EUSQL_FINALIZE` | Bound C shim routine IDs (30 flat exports in `c_src/eusqlite.h`). |
-| `C_EUSQL_BIND_NULL` | Bound C shim routine IDs (30 flat exports in `c_src/eusqlite.h`). |
-| `C_EUSQL_BIND_INT64` | Bound C shim routine IDs (30 flat exports in `c_src/eusqlite.h`). |
-| `C_EUSQL_BIND_DOUBLE` | Bound C shim routine IDs (30 flat exports in `c_src/eusqlite.h`). |
-| `C_EUSQL_BIND_TEXT` | Bound C shim routine IDs (30 flat exports in `c_src/eusqlite.h`). |
-| `C_EUSQL_BIND_BLOB` | Bound C shim routine IDs (30 flat exports in `c_src/eusqlite.h`). |
-| `C_EUSQL_STEP` | Bound C shim routine IDs (30 flat exports in `c_src/eusqlite.h`). |
-| `C_EUSQL_COL_COUNT` | Bound C shim routine IDs (30 flat exports in `c_src/eusqlite.h`). |
-| `C_EUSQL_COL_NAME` | Bound C shim routine IDs (30 flat exports in `c_src/eusqlite.h`). |
-| `C_EUSQL_COL_TYPE` | Bound C shim routine IDs (30 flat exports in `c_src/eusqlite.h`). |
-| `C_EUSQL_COL_INT64` | Bound C shim routine IDs (30 flat exports in `c_src/eusqlite.h`). |
-| `C_EUSQL_COL_DOUBLE` | Bound C shim routine IDs (30 flat exports in `c_src/eusqlite.h`). |
-| `C_EUSQL_COL_TEXT` | Bound C shim routine IDs (30 flat exports in `c_src/eusqlite.h`). |
-| `C_EUSQL_COL_BLOB` | Bound C shim routine IDs (30 flat exports in `c_src/eusqlite.h`). |
-| `C_EUSQL_COL_BYTES` | Bound C shim routine IDs (30 flat exports in `c_src/eusqlite.h`). |
-
-### Routines
-
-#### `load_ext_library`
-
-```euphoria
-public function load_ext_library(sequence candidates, sequence display_name)
-```
-
-Locate and open a shared library using the canonical zero-config Bundle search order
-(`<eu_root>/lib/`, `$EUDIR/lib/`, `./lib/`, then OS loader fallback).
-Never calls `SetDllDirectoryW`.
-
-#### `c_sym`
-
-```euphoria
-public function c_sym(sequence name)
-```
-
-Apply the `'+'` `cdecl` prefix automatically on Windows 32-bit builds.
-
-#### `get_eusqlite_dll`
-
-```euphoria
-public function get_eusqlite_dll()
-```
-
-Lazily load and return the native `eu-sqlite` shared library handle.
-Aborts with a diagnostic message if the library cannot be found.
-
-#### `eusqlite_bind_func`
-
-```euphoria
-public function eusqlite_bind_func(sequence name, sequence args, atom ret)
-```
-
-Bind a C function exported by `eusqlite` using portable `cdecl` naming.
-
-#### `eusqlite_bind_proc`
-
-```euphoria
-public function eusqlite_bind_proc(sequence name, sequence args)
-```
-
-Bind a C procedure exported by `eusqlite` using portable `cdecl` naming.
+| Module | Summary | Exports |
+| :--- | :--- | :--- |
+| [`sqlite.e`](#sqlitee) | **Layer 1 — Simple API ("Euphoria style")** for `eu-sqlite` (`namespace sqlite`). | 19 routines, 0 constants |
+| [`stmt.e`](#stmte) | **Layer 2 — Complete API (Prepared Statements & Value Sentinels)** (`namespace sqlite_stmt`). | 19 routines, 2 constants |
+| [`sqlite_threaded.e`](#sqlite_threadede) | **Layer 2 — Threaded API (Writer Actor & Parallel WAL Read Pool)** (`namespace sqlite_threaded`). | 10 routines, 0 constants |
+| [`loader.e`](#loadere) | **Low-Level FFI Loader & Constants** (`namespace eusqlite_loader`). | 5 routines, 53 constants, 1 variable |
 
 ## `sqlite.e`
+
+**Layer 1 — Simple API ("Euphoria style")** for `eu-sqlite` (`namespace sqlite`).
+
+Recommended entry point for everyday database usage: `include ext/sqlite/sqlite.e`.
+Opens on-disk databases with sensible defaults (`WAL`, `busy_timeout=5000`, `foreign_keys=ON`),
+exposes zero C structs or raw pointers, and automatically re-exports
+`ext/sqlite/stmt.e` (Layer 2 prepared statements & `SQL_NULL`/`sql_blob`) and
+`ext/sqlite/loader.e` (`EUSQL_*` status/type/open constants).
+
+For multithreaded writes and parallel WAL reads, also import `ext/sqlite/sqlite_threaded.e`.
 
 ### Routines
 
@@ -430,181 +335,23 @@ end function
 sequence r = db_transaction(db, routine_id("transfer"), {1, 2, 50})
 ```
 
-## `sqlite_threaded.e`
-
-### Routines
-
-#### `db_writer_start`
-
-```euphoria
-public function db_writer_start(sequence path, sequence opts = {})
-```
-
-Start a dedicated Writer Actor thread for serialized, batched WAL writes with
-bounded-buffer backpressure (`[RISK-041]`).
-
-Parameters:
-- `path`: database file path (WAL enabled by default).
-- `opts`: optional sequence of `{key, value}` pairs:
-  - `{"queue_cap", n}` — bounded channel capacity (default `256`, minimum `1`).
-  - `{"batch_size", n}` — max commands per transaction batch (default `64`).
-  - `{"batch_ms", ms}` — max batching window in milliseconds (default `10`).
-  - `{"wal", 0|1}` — enable WAL journal mode (default `1`).
-  - `{"busy_timeout", ms}` — SQLite busy timeout (default `5000`).
-  - `{"foreign_keys", 0|1}` — enable foreign key checks (default `1`).
-
-Returns:
-Writer handle sequence to pass to `db_writer_*` functions and `db_writer_stop()`.
-
-#### `db_writer_exec`
-
-```euphoria
-public function db_writer_exec(sequence writer, sequence sql, sequence params = {})
-```
-
-Enqueue a fire-and-forget write statement on the Writer Actor.
-Blocks if the bounded queue is full (backpressure).
-
-Parameters:
-- `writer`: handle returned by `db_writer_start()`.
-- `sql`: UTF-8 SQL write statement.
-- `params`: optional positional parameter sequence (default `{}`).
-
-Returns:
-`CHAN_OK` (`1`) when queued, or `CHAN_CLOSED` (`-1`) if the writer is stopping/stopped.
-
-#### `db_writer_try_exec`
-
-```euphoria
-public function db_writer_try_exec(sequence writer, sequence sql, sequence params = {})
-```
-
-Non-blocking attempt to enqueue a write statement on the Writer Actor.
-
-Parameters:
-- `writer`: handle returned by `db_writer_start()`.
-- `sql`: UTF-8 SQL write statement.
-- `params`: optional positional parameter sequence (default `{}`).
-
-Returns:
-`CHAN_OK` (`1`) if queued, `CHAN_FULL` (`0`) if bounded queue is full, or `CHAN_CLOSED` (`-1`).
-
-#### `db_writer_exec_sync`
-
-```euphoria
-public function db_writer_exec_sync(sequence writer, sequence sql, sequence params = {})
-```
-
-Execute a write statement synchronously on the Writer Actor and wait until committed.
-Forces immediate batch commit so the caller does not wait for the full `batch_ms` window.
-
-Parameters:
-- `writer`: handle returned by `db_writer_start()`.
-- `sql`: UTF-8 SQL write statement.
-- `params`: optional positional parameter sequence (default `{}`).
-
-Returns:
-`{EUSQL_OK, last_insert_rowid, changes}` on commit, or `{errcode, errmsg, 0}` on failure.
-
-#### `db_writer_flush`
-
-```euphoria
-public function db_writer_flush(sequence writer)
-```
-
-Wait until all previously queued writes on the Writer Actor have been committed.
-
-Parameters:
-- `writer`: handle returned by `db_writer_start()`.
-
-Returns:
-`{EUSQL_OK, total_executed, 0}` on success, or `{errcode, errmsg, 0}` on failure.
-
-#### `db_writer_stop`
-
-```euphoria
-public function db_writer_stop(sequence writer)
-```
-
-Gracefully stop the Writer Actor: closes the command queue, waits for all buffered
-writes to drain and commit, joins the worker thread, and frees the channel.
-
-Parameters:
-- `writer`: handle returned by `db_writer_start()`.
-
-Returns:
-Total number of executed statements on success, or `-1` on worker failure.
-
-#### `db_read_pool_create`
-
-```euphoria
-public function db_read_pool_create(sequence path, integer num_workers = 0, sequence opts = {})
-```
-
-Create a parallel WAL Read Pool where each worker owns an independent read-only connection.
-
-Parameters:
-- `path`: path to an existing SQLite database (recommended: WAL mode).
-- `num_workers`: worker thread count (`<= 0` selects `min(thread_cpu_count(), 4)`).
-- `opts`: optional `{key, value}` pairs:
-  - `{"queue_cap", n}` — bounded request queue capacity (default `max(16, num_workers * 8)`).
-  - `{"busy_timeout", ms}` — SQLite busy timeout (default `5000`).
-
-Returns:
-Read pool handle sequence to pass to `db_pool_query()`, `db_pool_map_queries()`, and `db_read_pool_shutdown()`.
-
-#### `db_pool_query`
-
-```euphoria
-public function db_pool_query(sequence pool, sequence sql, sequence params = {})
-```
-
-Execute a single read-only query on the Read Pool and return its result.
-
-Parameters:
-- `pool`: handle returned by `db_read_pool_create()`.
-- `sql`: UTF-8 SQL read query.
-- `params`: optional positional parameter sequence (default `{}`).
-
-Returns:
-`{EUSQL_OK, rows}` on success, or `{errcode, errmsg}` on failure.
-
-#### `db_pool_map_queries`
-
-```euphoria
-public function db_pool_map_queries(sequence pool, sequence queries)
-```
-
-Execute a batch of read-only queries in parallel across the Read Pool, preserving input order.
-Uses interleaved `chan_select` send/receive so it never deadlocks even when `length(queries) > queue_cap`.
-
-Parameters:
-- `pool`: handle returned by `db_read_pool_create()`.
-- `queries`: sequence where each element is either a SQL string `"SELECT ..."` or `{sql, params}`.
-
-Returns:
-Sequence of `{EUSQL_OK, rows}` / `{errcode, errmsg}` results aligned with `queries`.
-
-#### `db_read_pool_shutdown`
-
-```euphoria
-public procedure db_read_pool_shutdown(sequence pool)
-```
-
-Gracefully shut down a Read Pool: closes the request queue, joins all worker threads,
-and destroys the shared channel.
-
-Parameters:
-- `pool`: handle returned by `db_read_pool_create()`.
-
 ## `stmt.e`
+
+**Layer 2 — Complete API (Prepared Statements & Value Sentinels)** (`namespace sqlite_stmt`).
+
+Provides full control over reusable compiled SQL statements (`stmt_prepare`, `stmt_bind`,
+`stmt_step`, `stmt_reset`, `stmt_clear_bindings`, `stmt_columns`, `stmt_row_pairs`,
+`stmt_finalize`) plus explicit type wrappers (`SQL_NULL` / `is_sql_null`,
+`sql_blob` / `is_sql_blob` / `blob_bytes`). Automatically re-exported by `ext/sqlite/sqlite.e`.
+
+**Thread-safety note:** do not share a single `stmt` handle across OS threads.
 
 ### Constants
 
-| Name | Description |
-| :--- | :--- |
-| `SQL_NULL` | Sentinel value representing SQL `NULL` (distinguishable from `0` and `""`). |
-| `SQL_BLOB_TAG` | Internal tag identifying a wrapped binary BLOB value returned by `sql_blob()`. |
+| Name | Value | Description |
+| :--- | :--- | :--- |
+| `SQL_NULL` | `{"__EUSQL_NULL__"}` | Sentinel value representing SQL `NULL` (distinguishable from `0` and `""`). |
+| `SQL_BLOB_TAG` | `"__EUSQL_BLOB__"` | Internal tag identifying a wrapped binary BLOB value returned by `sql_blob()`. |
 
 ### Routines
 
@@ -898,3 +645,330 @@ Parameters:
 
 Returns:
 `EUSQL_OK` (`0`) on success, or a SQLite error code.
+
+## `sqlite_threaded.e`
+
+**Layer 2 — Threaded API (Writer Actor & Parallel WAL Read Pool)** (`namespace sqlite_threaded`).
+
+Built directly on `std/thread.e` for high-concurrency WAL workloads:
+- **Writer Actor (`db_writer_*`):** dedicated OS thread reading from a bounded channel
+  (`queue_cap`, default `256`) for backpressure (`[RISK-041]`) and group-commit batching.
+- **Parallel WAL Read Pool (`db_read_pool_*` / `db_pool_*`):** independent read-only
+  WAL connection per worker thread with deadlock-free `db_pool_map_queries()`.
+
+All handles and channel messages are pure Euphoria sequences (zero `std/map.e` cross-thread risk).
+
+### Routines
+
+#### `db_writer_start`
+
+```euphoria
+public function db_writer_start(sequence path, sequence opts = {})
+```
+
+Start a dedicated Writer Actor thread for serialized, batched WAL writes with
+bounded-buffer backpressure (`[RISK-041]`).
+
+Parameters:
+- `path`: database file path (WAL enabled by default).
+- `opts`: optional sequence of `{key, value}` pairs:
+  - `{"queue_cap", n}` — bounded channel capacity (default `256`, minimum `1`).
+  - `{"batch_size", n}` — max commands per transaction batch (default `64`).
+  - `{"batch_ms", ms}` — max batching window in milliseconds (default `10`).
+  - `{"wal", 0|1}` — enable WAL journal mode (default `1`).
+  - `{"busy_timeout", ms}` — SQLite busy timeout (default `5000`).
+  - `{"foreign_keys", 0|1}` — enable foreign key checks (default `1`).
+
+Returns:
+Writer handle sequence to pass to `db_writer_*` functions and `db_writer_stop()`.
+
+#### `db_writer_exec`
+
+```euphoria
+public function db_writer_exec(sequence writer, sequence sql, sequence params = {})
+```
+
+Enqueue a fire-and-forget write statement on the Writer Actor.
+Blocks if the bounded queue is full (backpressure).
+
+Parameters:
+- `writer`: handle returned by `db_writer_start()`.
+- `sql`: UTF-8 SQL write statement.
+- `params`: optional positional parameter sequence (default `{}`).
+
+Returns:
+`CHAN_OK` (`1`) when queued, or `CHAN_CLOSED` (`-1`) if the writer is stopping/stopped.
+
+#### `db_writer_try_exec`
+
+```euphoria
+public function db_writer_try_exec(sequence writer, sequence sql, sequence params = {})
+```
+
+Non-blocking attempt to enqueue a write statement on the Writer Actor.
+
+Parameters:
+- `writer`: handle returned by `db_writer_start()`.
+- `sql`: UTF-8 SQL write statement.
+- `params`: optional positional parameter sequence (default `{}`).
+
+Returns:
+`CHAN_OK` (`1`) if queued, `CHAN_FULL` (`0`) if bounded queue is full, or `CHAN_CLOSED` (`-1`).
+
+#### `db_writer_exec_sync`
+
+```euphoria
+public function db_writer_exec_sync(sequence writer, sequence sql, sequence params = {})
+```
+
+Execute a write statement synchronously on the Writer Actor and wait until committed.
+Forces immediate batch commit so the caller does not wait for the full `batch_ms` window.
+
+Parameters:
+- `writer`: handle returned by `db_writer_start()`.
+- `sql`: UTF-8 SQL write statement.
+- `params`: optional positional parameter sequence (default `{}`).
+
+Returns:
+`{EUSQL_OK, last_insert_rowid, changes}` on commit, or `{errcode, errmsg, 0}` on failure.
+
+#### `db_writer_flush`
+
+```euphoria
+public function db_writer_flush(sequence writer)
+```
+
+Wait until all previously queued writes on the Writer Actor have been committed.
+
+Parameters:
+- `writer`: handle returned by `db_writer_start()`.
+
+Returns:
+`{EUSQL_OK, total_executed, 0}` on success, or `{errcode, errmsg, 0}` on failure.
+
+#### `db_writer_stop`
+
+```euphoria
+public function db_writer_stop(sequence writer)
+```
+
+Gracefully stop the Writer Actor: closes the command queue, waits for all buffered
+writes to drain and commit, joins the worker thread, and frees the channel.
+
+Parameters:
+- `writer`: handle returned by `db_writer_start()`.
+
+Returns:
+Total number of executed statements on success, or `-1` on worker failure.
+
+#### `db_read_pool_create`
+
+```euphoria
+public function db_read_pool_create(sequence path, integer num_workers = 0, sequence opts = {})
+```
+
+Create a parallel WAL Read Pool where each worker owns an independent read-only connection.
+
+Parameters:
+- `path`: path to an existing SQLite database (recommended: WAL mode).
+- `num_workers`: worker thread count (`<= 0` selects `min(thread_cpu_count(), 4)`).
+- `opts`: optional `{key, value}` pairs:
+  - `{"queue_cap", n}` — bounded request queue capacity (default `max(16, num_workers * 8)`).
+  - `{"busy_timeout", ms}` — SQLite busy timeout (default `5000`).
+
+Returns:
+Read pool handle sequence to pass to `db_pool_query()`, `db_pool_map_queries()`, and `db_read_pool_shutdown()`.
+
+#### `db_pool_query`
+
+```euphoria
+public function db_pool_query(sequence pool, sequence sql, sequence params = {})
+```
+
+Execute a single read-only query on the Read Pool and return its result.
+
+Parameters:
+- `pool`: handle returned by `db_read_pool_create()`.
+- `sql`: UTF-8 SQL read query.
+- `params`: optional positional parameter sequence (default `{}`).
+
+Returns:
+`{EUSQL_OK, rows}` on success, or `{errcode, errmsg}` on failure.
+
+#### `db_pool_map_queries`
+
+```euphoria
+public function db_pool_map_queries(sequence pool, sequence queries)
+```
+
+Execute a batch of read-only queries in parallel across the Read Pool, preserving input order.
+Uses interleaved `chan_select` send/receive so it never deadlocks even when `length(queries) > queue_cap`.
+
+Parameters:
+- `pool`: handle returned by `db_read_pool_create()`.
+- `queries`: sequence where each element is either a SQL string `"SELECT ..."` or `{sql, params}`.
+
+Returns:
+Sequence of `{EUSQL_OK, rows}` / `{errcode, errmsg}` results aligned with `queries`.
+
+#### `db_read_pool_shutdown`
+
+```euphoria
+public procedure db_read_pool_shutdown(sequence pool)
+```
+
+Gracefully shut down a Read Pool: closes the request queue, joins all worker threads,
+and destroys the shared channel.
+
+Parameters:
+- `pool`: handle returned by `db_read_pool_create()`.
+
+## `loader.e`
+
+**Low-Level FFI Loader & Constants** (`namespace eusqlite_loader`).
+
+Handles zero-config native library discovery (`<eu_root>/lib/`, `$EUDIR/lib/`, `./lib/`,
+OS fallback — never calls `SetDllDirectoryW`), defines portable cross-architecture C types
+(`EU_C_PTR`, `EU_C_INT64`), exports `EUSQL_*` status/type/open constants, and binds all
+30 flat C shim functions (`C_EUSQL_*`). Most applications should `include ext/sqlite/sqlite.e`
+instead of importing this module directly.
+
+### Variables
+
+| Name | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `eusqlite_dll` | `atom` | `0` | Cached native shared-library handle returned by `open_dll()` (`libeusqlite.so` / `eusqlite.dll`). Populated lazily on first call to `get_eusqlite_dll()`. |
+
+### Constants
+
+| Name | Value | Description |
+| :--- | :--- | :--- |
+| `EU_C_PTR` | `C_POINTER` | Pointer-width unsigned integer FFI type (`C_POINTER`; 64-bit on `BITS64`, 32-bit on `BITS32`). |
+| `EU_PTR_BYTES` | `8 / 4` | Byte width of a C pointer (`8` on `BITS64`, `4` on `BITS32`). |
+| `EU_C_INT64` | `C_LONGLONG` | Signed 64-bit integer type matching C `int64_t` across 32-bit and 64-bit builds. |
+| `EUSQL_OK` | `0` | Operation succeeded. |
+| `EUSQL_ERROR` | `1` | Generic SQLite runtime or SQL error. |
+| `EUSQL_BUSY` | `5` | Database file is locked by another writer. |
+| `EUSQL_LOCKED` | `6` | Table in the database is locked. |
+| `EUSQL_INTERRUPT` | `9` | Operation was cancelled by `db_interrupt()`. |
+| `EUSQL_CONSTRAINT` | `19` | Abort due to constraint violation (UNIQUE, FOREIGN KEY, CHECK, etc.). |
+| `EUSQL_MISUSE` | `21` | Library used incorrectly (e.g. invalid handle). |
+| `EUSQL_ROW` | `100` | `stmt_step()` has another row ready. |
+| `EUSQL_DONE` | `101` | `stmt_step()` has finished executing. |
+| `EUSQL_TYPE_INTEGER` | `1` | 64-bit signed integer column value. |
+| `EUSQL_TYPE_FLOAT` | `2` | 64-bit IEEE-754 floating-point column value. |
+| `EUSQL_TYPE_TEXT` | `3` | UTF-8 text string column value. |
+| `EUSQL_TYPE_BLOB` | `4` | Raw binary byte sequence column value. |
+| `EUSQL_TYPE_NULL` | `5` | SQL NULL column value. |
+| `EUSQL_OPEN_READONLY` | `#00000001` | Open the database in read-only mode. |
+| `EUSQL_OPEN_READWRITE` | `#00000002` | Open the database for reading and writing. |
+| `EUSQL_OPEN_CREATE` | `#00000004` | Create the database file if it does not exist. |
+| `EUSQL_OPEN_DEFAULT` | `#00000006` | Default open flags (`READWRITE \| CREATE`). |
+| `EUSQL_OPEN_URI` | `#00000040` | Interpret the database path as a SQLite URI. |
+| `EUSQL_OPEN_MEMORY` | `#00000080` | Open the database as an in-memory database. |
+| `C_EUSQL_VERSION` | — | C shim binding: `const char *eusql_version(void)` — returns embedded SQLite version string. |
+| `C_EUSQL_OPEN` | — | C shim binding: `eusql_db_t eusql_open(const char *path, int flags)` — opens a database in serialized mode. |
+| `C_EUSQL_CLOSE` | — | C shim binding: `int eusql_close(eusql_db_t db)` — closes a database handle. |
+| `C_EUSQL_EXEC` | — | C shim binding: `int eusql_exec(eusql_db_t db, const char *sql)` — executes one or more SQL statements. |
+| `C_EUSQL_ERRCODE` | — | C shim binding: `int eusql_errcode(void)` — returns calling thread's last SQLite error code. |
+| `C_EUSQL_ERRMSG` | — | C shim binding: `const char *eusql_errmsg(void)` — returns calling thread's copied error message (TLS). |
+| `C_EUSQL_LAST_INSERT_ROWID` | — | C shim binding: `int64_t eusql_last_insert_rowid(eusql_db_t db)` — returns rowid of last INSERT. |
+| `C_EUSQL_CHANGES` | — | C shim binding: `int eusql_changes(eusql_db_t db)` — returns rows affected by last DML statement. |
+| `C_EUSQL_BUSY_TIMEOUT` | — | C shim binding: `int eusql_busy_timeout(eusql_db_t db, int ms)` — sets busy retry timeout in milliseconds. |
+| `C_EUSQL_INTERRUPT` | — | C shim binding: `void eusql_interrupt(eusql_db_t db)` — cancels pending SQL operation on `db` (cross-thread safe). |
+| `C_EUSQL_BACKUP` | — | C shim binding: `int eusql_backup(eusql_db_t src, const char *dest_path)` — online backup to file path. |
+| `C_EUSQL_BACKUP_DB` | — | C shim binding: `int eusql_backup_db(eusql_db_t src, eusql_db_t dest)` — online backup between two open handles. |
+| `C_EUSQL_PREPARE` | — | C shim binding: `eusql_stmt_t eusql_prepare(eusql_db_t db, const char *sql, int sql_len)` — compiles SQL statement. |
+| `C_EUSQL_RESET` | — | C shim binding: `int eusql_reset(eusql_stmt_t stmt)` — resets statement cursor (preserves bindings). |
+| `C_EUSQL_CLEAR_BINDINGS` | — | C shim binding: `int eusql_clear_bindings(eusql_stmt_t stmt)` — resets all bound parameters to SQL NULL. |
+| `C_EUSQL_FINALIZE` | — | C shim binding: `int eusql_finalize(eusql_stmt_t stmt)` — frees prepared statement resources. |
+| `C_EUSQL_BIND_NULL` | — | C shim binding: `int eusql_bind_null(eusql_stmt_t stmt, int index)` — binds SQL NULL at 1-based `index`. |
+| `C_EUSQL_BIND_INT64` | — | C shim binding: `int eusql_bind_int64(eusql_stmt_t stmt, int index, int64_t val)` — binds signed 64-bit integer. |
+| `C_EUSQL_BIND_DOUBLE` | — | C shim binding: `int eusql_bind_double(eusql_stmt_t stmt, int index, double val)` — binds IEEE-754 double. |
+| `C_EUSQL_BIND_TEXT` | — | C shim binding: `int eusql_bind_text(eusql_stmt_t stmt, int index, const char *txt, int len)` — binds UTF-8 text (copied via `SQLITE_TRANSIENT`). |
+| `C_EUSQL_BIND_BLOB` | — | C shim binding: `int eusql_bind_blob(eusql_stmt_t stmt, int index, const void *data, int len)` — binds raw binary bytes (copied via `SQLITE_TRANSIENT`). |
+| `C_EUSQL_STEP` | — | C shim binding: `int eusql_step(eusql_stmt_t stmt)` — advances statement execution (`EUSQL_ROW`/`EUSQL_DONE`). |
+| `C_EUSQL_COL_COUNT` | — | C shim binding: `int eusql_col_count(eusql_stmt_t stmt)` — returns number of result columns. |
+| `C_EUSQL_COL_NAME` | — | C shim binding: `const char *eusql_col_name(eusql_stmt_t stmt, int col)` — returns 0-based column name string. |
+| `C_EUSQL_COL_TYPE` | — | C shim binding: `int eusql_col_type(eusql_stmt_t stmt, int col)` — returns fundamental column datatype (`EUSQL_TYPE_*`). |
+| `C_EUSQL_COL_INT64` | — | C shim binding: `int64_t eusql_col_int64(eusql_stmt_t stmt, int col)` — reads column as signed 64-bit integer. |
+| `C_EUSQL_COL_DOUBLE` | — | C shim binding: `double eusql_col_double(eusql_stmt_t stmt, int col)` — reads column as IEEE-754 double. |
+| `C_EUSQL_COL_TEXT` | — | C shim binding: `const char *eusql_col_text(eusql_stmt_t stmt, int col)` — returns pointer to UTF-8 column bytes. |
+| `C_EUSQL_COL_BLOB` | — | C shim binding: `const void *eusql_col_blob(eusql_stmt_t stmt, int col)` — returns pointer to raw binary column bytes. |
+| `C_EUSQL_COL_BYTES` | — | C shim binding: `int eusql_col_bytes(eusql_stmt_t stmt, int col)` — returns byte length of text or blob column. |
+
+### Routines
+
+#### `load_ext_library`
+
+```euphoria
+public function load_ext_library(sequence candidates, sequence display_name)
+```
+
+Locate and open a shared library using the canonical zero-config Bundle search order
+(`<eu_root>/lib/`, `$EUDIR/lib/`, `./lib/`, then OS standard loader fallback).
+Thread-safety note: never calls `SetDllDirectoryW`.
+
+Parameters:
+- `candidates`: sequence of library filenames to try (e.g. `{"libeusqlite.so", "libeusqlite.so.0"}`).
+- `display_name`: human-readable extension name for diagnostics.
+
+Returns:
+Non-zero shared library handle from `open_dll()`, or `0` if none of the candidates could be loaded.
+
+#### `c_sym`
+
+```euphoria
+public function c_sym(sequence name)
+```
+
+Apply the `'+'` `cdecl` symbol prefix automatically on Windows 32-bit builds (`[EINS-002]`).
+
+Parameters:
+- `name`: bare C export name (e.g. `"eusql_open"`).
+
+Returns:
+`"+" & name` on Windows 32-bit, or `name` unchanged on all other platforms.
+
+#### `get_eusqlite_dll`
+
+```euphoria
+public function get_eusqlite_dll()
+```
+
+Lazily load and return the native `eu-sqlite` shared library handle.
+Aborts with an error message on `stderr` if the library cannot be found.
+
+Returns:
+Non-zero shared library handle (`libeusqlite.so` on Linux, `eusqlite.dll` on Windows).
+
+#### `eusqlite_bind_func`
+
+```euphoria
+public function eusqlite_bind_func(sequence name, sequence args, atom ret)
+```
+
+Bind a C function exported by `eusqlite` using portable `cdecl` naming.
+
+Parameters:
+- `name`: C export symbol name (without `'+'` prefix).
+- `args`: sequence of `std/dll.e` parameter type constants.
+- `ret`: `std/dll.e` return type constant.
+
+Returns:
+Integer C routine ID suitable for `c_func()`.
+
+#### `eusqlite_bind_proc`
+
+```euphoria
+public function eusqlite_bind_proc(sequence name, sequence args)
+```
+
+Bind a C procedure (void function) exported by `eusqlite` using portable `cdecl` naming.
+
+Parameters:
+- `name`: C export symbol name (without `'+'` prefix).
+- `args`: sequence of `std/dll.e` parameter type constants.
+
+Returns:
+Integer C routine ID suitable for `c_proc()`.

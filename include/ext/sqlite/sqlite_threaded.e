@@ -1,7 +1,12 @@
--- Layer 2 multithreaded helpers for eu-sqlite built on `std/thread.e`.
--- Provides:
--- - Dedicated Writer Actor with bounded-buffer backpressure (`[RISK-041]`) and group-commit batching.
--- - Parallel WAL Read Pool with independent read-only connections per worker thread.
+--**
+-- **Layer 2 — Threaded API (Writer Actor & Parallel WAL Read Pool)** (`namespace sqlite_threaded`).
+--
+-- Built directly on `std/thread.e` for high-concurrency WAL workloads:
+-- - **Writer Actor (`db_writer_*`):** dedicated OS thread reading from a bounded channel
+--   (`queue_cap`, default `256`) for backpressure (`[RISK-041]`) and group-commit batching.
+-- - **Parallel WAL Read Pool (`db_read_pool_*` / `db_pool_*`):** independent read-only
+--   WAL connection per worker thread with deadlock-free `db_pool_map_queries()`.
+--
 -- All handles and channel messages are pure Euphoria sequences (zero `std/map.e` cross-thread risk).
 
 namespace sqlite_threaded

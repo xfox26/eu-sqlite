@@ -16,6 +16,15 @@ Self-contained, multithread-safe embedded relational database extension for [Thr
   - **Layer 2 (`stmt.e` & `sqlite_threaded.e`):** reusable prepared statements, a dedicated **Writer Actor** with bounded-buffer backpressure and group commits, and a **parallel WAL Read Pool** with deadlock-free `db_pool_map_queries()`.
 - **Safe defaults on disk:** automatically enables `PRAGMA journal_mode=WAL`, `PRAGMA busy_timeout=5000`, and `PRAGMA foreign_keys=ON` (all configurable via `opts`).
 
+## API Layers
+
+| Layer | Include | Namespace | What It Provides |
+| :--- | :--- | :--- | :--- |
+| **Layer 1 — Simple** | `ext/sqlite/sqlite.e` | `sqlite` | `db_open`, `db_exec`, `db_query`, `db_query_one`, `db_scalar`, `db_transaction`, `db_backup`, `db_interrupt`, `db_close` (re-exports `stmt.e` & `EUSQL_*`) |
+| **Layer 2 — Complete** | `ext/sqlite/stmt.e` | `sqlite_stmt` | Reusable prepared statements (`stmt_*`), `SQL_NULL` / `is_sql_null`, `sql_blob` / `blob_bytes`, `stmt_columns`, `stmt_row_pairs` |
+| **Layer 2 — Threaded** | `ext/sqlite/sqlite_threaded.e` | `sqlite_threaded` | Bounded-backpressure **Writer Actor** (`db_writer_*`) and **Parallel WAL Read Pool** (`db_read_pool_*`, `db_pool_query`, `db_pool_map_queries`) |
+| **Low-Level FFI** | `ext/sqlite/loader.e` | `eusqlite_loader` | Zero-config loader (`eusqlite_dll`), `EUSQL_*` constants, portable C types (`EU_C_PTR`, `EU_C_INT64`), and 30 `C_EUSQL_*` bindings |
+
 ## Quick Start (5 Lines)
 
 ```euphoria
@@ -74,7 +83,7 @@ The loader automatically locates the native library in `<eu_root>/lib/`, `$EUDIR
 ## Documentation
 
 - [Extension Overview](docs/ext/sqlite/README.md)
-- [API Reference](docs/ext/sqlite/API.md) — 53 routines, 57 constants (auto-generated from `--**` docstrings)
+- [API Reference](docs/ext/sqlite/API.md) — Complete reference grouped by layer (`sqlite.e`, `stmt.e`, `sqlite_threaded.e`, `loader.e`)
 - [Threading & Concurrency Guide](docs/ext/sqlite/THREADING.md) — Writer Actor, WAL Read Pool, and platform notes
 - [Demos](demo/ext/sqlite/README.md)
 
