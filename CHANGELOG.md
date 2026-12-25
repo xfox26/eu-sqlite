@@ -2,6 +2,11 @@
 
 All notable changes to **eu-sqlite** are documented in this file.
 
+## [0.1.3] - 2026-12-25
+
+### Changed
+- Refactored library, demos, tests, and docs to call functions directly without dummy return-discard assignments (`integer _ =`, `_ =`, `sequence _ =`).
+
 ## [0.1.2] - 2026-12-21
 
 ### Fixed
