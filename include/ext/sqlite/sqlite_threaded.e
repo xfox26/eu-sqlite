@@ -37,9 +37,9 @@ procedure notify_waiters(sequence waiters, integer rc, sequence errmsg)
 		sequence w = waiters[i]
 		atom rch = w[1]
 		if rc = EUSQL_OK then
-			integer _ = chan_send(rch, {EUSQL_OK, w[2], w[3]})
+			chan_send(rch, {EUSQL_OK, w[2], w[3]})
 		else
-			integer _ = chan_send(rch, {rc, errmsg, 0})
+			chan_send(rch, {rc, errmsg, 0})
 		end if
 	end for
 end procedure
@@ -59,7 +59,7 @@ function writer_loop(sequence path, atom cmd_chan, integer batch_size, integer b
 			end if
 			sequence cmd = msg[2]
 			if cmd[1] = CMD_SYNC or cmd[1] = CMD_FLUSH then
-				integer _ = chan_send(cmd[4], {EUSQL_ERROR, db_errmsg(), 0})
+				chan_send(cmd[4], {EUSQL_ERROR, db_errmsg(), 0})
 			end if
 		end while
 		return EUSQL_ERROR
@@ -104,7 +104,7 @@ function writer_loop(sequence path, atom cmd_chan, integer batch_size, integer b
 			for i = 1 to length(pending) do
 				sequence cmd = pending[i]
 				if cmd[1] = CMD_SYNC or cmd[1] = CMD_FLUSH then
-					integer _ = chan_send(cmd[4], {tx_rc, tx_err, 0})
+					chan_send(cmd[4], {tx_rc, tx_err, 0})
 				end if
 			end for
 		else
@@ -122,7 +122,7 @@ function writer_loop(sequence path, atom cmd_chan, integer batch_size, integer b
 						end if
 					else
 						if kind = CMD_SYNC then
-							integer _ = chan_send(cmd[4], {rc, db_errmsg(), 0})
+							chan_send(cmd[4], {rc, db_errmsg(), 0})
 						end if
 					end if
 				end if
@@ -131,7 +131,7 @@ function writer_loop(sequence path, atom cmd_chan, integer batch_size, integer b
 			integer c_rc = db_commit(db)
 			if c_rc != EUSQL_OK then
 				sequence c_err = db_errmsg()
-				integer _ = db_rollback(db)
+				db_rollback(db)
 				notify_waiters(waiters, c_rc, c_err)
 			else
 				notify_waiters(waiters, EUSQL_OK, "")
@@ -139,7 +139,7 @@ function writer_loop(sequence path, atom cmd_chan, integer batch_size, integer b
 		end if
 	end while
 
-	integer _ = db_close(db)
+	db_close(db)
 	return total_exec
 end function
 
@@ -163,19 +163,19 @@ function read_worker_loop(sequence path, atom cmd_chan, integer busy_ms)
 		atom reply_chan = req[5]
 
 		if db = 0 then
-			integer _ = chan_send(reply_chan, {req_id, EUSQL_ERROR, db_errmsg()})
+			chan_send(reply_chan, {req_id, EUSQL_ERROR, db_errmsg()})
 		elsif tag = POOL_QUERY then
 			object rows = db_query(db, sql, params)
 			if atom(rows) then
-				integer _ = chan_send(reply_chan, {req_id, db_errcode(), db_errmsg()})
+				chan_send(reply_chan, {req_id, db_errcode(), db_errmsg()})
 			else
-				integer _ = chan_send(reply_chan, {req_id, EUSQL_OK, rows})
+				chan_send(reply_chan, {req_id, EUSQL_OK, rows})
 			end if
 		end if
 	end while
 
 	if db != 0 then
-		integer _ = db_close(db)
+		db_close(db)
 	end if
 	return EUSQL_OK
 end function
@@ -481,7 +481,7 @@ public procedure db_read_pool_shutdown(sequence pool)
 	atom cmd_chan = pool[3]
 	chan_close(cmd_chan)
 	for i = 1 to length(tids) do
-		sequence _ = thread_join(tids[i])
+		thread_join(tids[i])
 	end for
 	chan_destroy(cmd_chan)
 end procedure

@@ -26,11 +26,11 @@ Embedded relational database extension for **Threaded Euphoria**, built on the o
 include ext/sqlite/sqlite.e
 
 atom db = db_open(":memory:")
-integer _ = db_exec(db, "CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT)")
-_ = db_exec(db, "INSERT INTO users (name) VALUES (?1)", {"Alice"})
+db_exec(db, "CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT)")
+db_exec(db, "INSERT INTO users (name) VALUES (?1)", {"Alice"})
 sequence rows = db_query(db, "SELECT id, name FROM users")
 -- rows is {{1, "Alice"}}
-_ = db_close(db)
+db_close(db)
 ```
 
 ## Documentation

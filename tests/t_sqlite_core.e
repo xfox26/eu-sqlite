@@ -31,10 +31,9 @@ procedure check_eq(object got, object expected, sequence msg)
 end procedure
 
 procedure cleanup_db(sequence base)
-	integer _
-	if file_exists(base) then _ = delete_file(base) end if
-	if file_exists(base & "-wal") then _ = delete_file(base & "-wal") end if
-	if file_exists(base & "-shm") then _ = delete_file(base & "-shm") end if
+	if file_exists(base) then delete_file(base) end if
+	if file_exists(base & "-wal") then delete_file(base & "-wal") end if
+	if file_exists(base & "-shm") then delete_file(base & "-shm") end if
 end procedure
 
 function tx_insert_ok(atom db, integer v)

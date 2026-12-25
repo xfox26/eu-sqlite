@@ -19,7 +19,7 @@ include ext/sqlite/sqlite.e
 include ext/sqlite/sqlite_threaded.e
 
 sequence writer = db_writer_start("app.db", {{"queue_cap", 256}, {"batch_size", 64}, {"batch_ms", 10}})
-integer _ = db_writer_exec(writer, "INSERT INTO events (msg) VALUES (?1)", {"started"})
+db_writer_exec(writer, "INSERT INTO events (msg) VALUES (?1)", {"started"})
 sequence res = db_writer_exec_sync(writer, "INSERT INTO events (msg) VALUES (?1)", {"ready"})
 atom total = db_writer_stop(writer) -- drains and commits all buffered writes
 ```

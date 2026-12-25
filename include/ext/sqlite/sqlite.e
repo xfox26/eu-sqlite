@@ -121,18 +121,18 @@ public function db_open(sequence path, sequence opts = {})
 	end if
 
 	if busy_ms > 0 then
-		integer _ = c_func(C_EUSQL_BUSY_TIMEOUT, {db, busy_ms})
+		c_func(C_EUSQL_BUSY_TIMEOUT, {db, busy_ms})
 	end if
 
 	if readonly = 0 then
 		if fk then
-			integer _ = db_exec(db, "PRAGMA foreign_keys=ON;")
+			db_exec(db, "PRAGMA foreign_keys=ON;")
 		else
-			integer _ = db_exec(db, "PRAGMA foreign_keys=OFF;")
+			db_exec(db, "PRAGMA foreign_keys=OFF;")
 		end if
 		integer is_mem = equal(path, ":memory:") or (length(path) = 0)
 		if wal and is_mem = 0 then
-			integer _ = db_exec(db, "PRAGMA journal_mode=WAL;")
+			db_exec(db, "PRAGMA journal_mode=WAL;")
 		end if
 	end if
 
@@ -267,7 +267,7 @@ public function db_exec(atom db, sequence sql, sequence params = {})
 		end if
 	end if
 
-	integer _ = stmt_finalize(st)
+	stmt_finalize(st)
 	return rc
 end function
 
@@ -289,7 +289,7 @@ public function db_query(atom db, sequence sql, sequence params = {})
 
 	integer rc = stmt_bind_all(st, params)
 	if rc != EUSQL_OK then
-		integer _ = stmt_finalize(st)
+		stmt_finalize(st)
 		return -1
 	end if
 
@@ -322,7 +322,7 @@ public function db_query_one(atom db, sequence sql, sequence params = {})
 
 	integer rc = stmt_bind_all(st, params)
 	if rc != EUSQL_OK then
-		integer _ = stmt_finalize(st)
+		stmt_finalize(st)
 		return -1
 	end if
 
@@ -336,7 +336,7 @@ public function db_query_one(atom db, sequence sql, sequence params = {})
 		res = -1
 	end if
 
-	integer _ = stmt_finalize(st)
+	stmt_finalize(st)
 	return res
 end function
 
@@ -433,12 +433,12 @@ public function db_transaction(atom db, integer rid, sequence args = {}, sequenc
 		integer commit_rc = db_commit(db)
 		if commit_rc != EUSQL_OK then
 			sequence msg = db_errmsg()
-			integer _ = db_rollback(db)
+			db_rollback(db)
 			return {TRY_ERROR, msg}
 		end if
 		return res
 	else
-		integer _ = db_rollback(db)
+		db_rollback(db)
 		return res
 	end if
 end function

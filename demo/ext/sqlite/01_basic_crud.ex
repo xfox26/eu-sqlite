@@ -27,7 +27,7 @@ if db = 0 then
 	abort(1)
 end if
 
-integer _ = db_exec(db,
+db_exec(db,
 	"CREATE TABLE accounts (" &
 	"  id INTEGER PRIMARY KEY," &
 	"  owner TEXT NOT NULL," &
@@ -36,8 +36,8 @@ integer _ = db_exec(db,
 	");"
 )
 
-_ = db_exec(db, "INSERT INTO accounts (owner, balance, note) VALUES (?1, ?2, ?3)", {"Alice", 100, SQL_NULL})
-_ = db_exec(db, "INSERT INTO accounts (owner, balance, note) VALUES (?1, ?2, ?3)", {"Bob", 40, "vip"})
+db_exec(db, "INSERT INTO accounts (owner, balance, note) VALUES (?1, ?2, ?3)", {"Alice", 100, SQL_NULL})
+db_exec(db, "INSERT INTO accounts (owner, balance, note) VALUES (?1, ?2, ?3)", {"Bob", 40, "vip"})
 
 -- Query all rows
 sequence rows = db_query(db, "SELECT id, owner, balance, note FROM accounts ORDER BY id")
@@ -68,4 +68,4 @@ sequence alice = db_query_one(db, "SELECT owner, balance FROM accounts WHERE id 
 atom total = db_scalar(db, "SELECT sum(balance) FROM accounts")
 printf(1, "\nFinal %s balance: %d (bank total: %d)\n", {alice[1], alice[2], total})
 
-_ = db_close(db)
+db_close(db)

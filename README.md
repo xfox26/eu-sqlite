@@ -31,9 +31,9 @@ Self-contained, multithread-safe embedded relational database extension for [Thr
 include ext/sqlite/sqlite.e
 
 atom db = db_open(":memory:")
-integer _ = db_exec(db, "CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT); INSERT INTO users (name) VALUES (?1)", {"Alice"})
+db_exec(db, "CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT); INSERT INTO users (name) VALUES (?1)", {"Alice"})
 sequence rows = db_query(db, "SELECT id, name FROM users") -- {{1, "Alice"}}
-_ = db_close(db)
+db_close(db)
 ```
 
 ### WAL Writer Actor + Parallel Read Pool
@@ -43,7 +43,7 @@ include ext/sqlite/sqlite.e
 include ext/sqlite/sqlite_threaded.e
 
 sequence writer = db_writer_start("app.db", {{"queue_cap", 256}, {"batch_size", 64}, {"batch_ms", 10}})
-integer _ = db_writer_exec(writer, "INSERT INTO events (msg) VALUES (?1)", {"started"})
+db_writer_exec(writer, "INSERT INTO events (msg) VALUES (?1)", {"started"})
 sequence ack = db_writer_exec_sync(writer, "INSERT INTO events (msg) VALUES (?1)", {"ready"})
 
 sequence pool = db_read_pool_create("app.db", 4)

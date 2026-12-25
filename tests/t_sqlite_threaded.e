@@ -31,10 +31,9 @@ procedure check_eq(object got, object expected, sequence msg)
 end procedure
 
 procedure cleanup_db(sequence base)
-	integer _
-	if file_exists(base) then _ = delete_file(base) end if
-	if file_exists(base & "-wal") then _ = delete_file(base & "-wal") end if
-	if file_exists(base & "-shm") then _ = delete_file(base & "-shm") end if
+	if file_exists(base) then delete_file(base) end if
+	if file_exists(base & "-wal") then delete_file(base & "-wal") end if
+	if file_exists(base & "-shm") then delete_file(base & "-shm") end if
 end procedure
 
 function tls_err_worker(integer id)
@@ -51,7 +50,7 @@ function tls_err_worker(integer id)
 			ok = 0
 		end if
 	end for
-	integer _ = db_close(db)
+	db_close(db)
 	return ok
 end function
 
@@ -87,7 +86,7 @@ function reader_stress_worker(sequence path, atom done_flag)
 		end if
 		thread_sleep(0.002)
 	end while
-	integer _ = db_close(db)
+	db_close(db)
 	if ok then
 		return prev
 	end if
@@ -118,8 +117,8 @@ atom heavy = stmt_prepare(idb,
 	"SELECT sum(x) FROM cnt;"
 )
 integer irc = stmt_step(heavy)
-sequence _ijr = thread_join(itid)
-integer _ifin = stmt_finalize(heavy)
+thread_join(itid)
+stmt_finalize(heavy)
 check_eq(irc, EUSQL_INTERRUPT, "cross-thread db_interrupt returns EUSQL_INTERRUPT")
 check_eq(db_close(idb), EUSQL_OK, "close interrupted db")
 

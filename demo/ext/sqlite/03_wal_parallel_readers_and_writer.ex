@@ -9,18 +9,17 @@ include ext/sqlite/sqlite_threaded.e
 sequence db_path = "demo_wal_concurrent.db"
 
 procedure cleanup_db(sequence base)
-	integer _
-	if file_exists(base) then _ = delete_file(base) end if
-	if file_exists(base & "-wal") then _ = delete_file(base & "-wal") end if
-	if file_exists(base & "-shm") then _ = delete_file(base & "-shm") end if
+	if file_exists(base) then delete_file(base) end if
+	if file_exists(base & "-wal") then delete_file(base & "-wal") end if
+	if file_exists(base & "-shm") then delete_file(base & "-shm") end if
 end procedure
 
 cleanup_db(db_path)
 
 -- Initialize schema once with WAL defaults
 atom init_db = db_open(db_path)
-integer _ = db_exec(init_db, "CREATE TABLE metrics (id INTEGER PRIMARY KEY, bucket TEXT, val INTEGER);")
-_ = db_close(init_db)
+db_exec(init_db, "CREATE TABLE metrics (id INTEGER PRIMARY KEY, bucket TEXT, val INTEGER);")
+db_close(init_db)
 
 -- Start Writer Actor with bounded queue (queue_cap=64) and group commits
 sequence writer = db_writer_start(db_path, {
@@ -35,7 +34,7 @@ sequence pool = db_read_pool_create(db_path, 4)
 -- Enqueue 200 writes (blocks automatically if bounded queue fills up)
 for i = 1 to 200 do
 	sequence bkt = sprintf("b-%d", {remainder(i, 4)})
-	_ = db_writer_exec(writer, "INSERT INTO metrics (bucket, val) VALUES (?1, ?2)", {bkt, i})
+	db_writer_exec(writer, "INSERT INTO metrics (bucket, val) VALUES (?1, ?2)", {bkt, i})
 end for
 
 -- Flush and confirm committed state
