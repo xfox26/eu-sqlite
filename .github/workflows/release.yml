@@ -73,24 +73,61 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install toolchain (${{ matrix.platform }})
+      - name: Install toolchain (Windows ${{ matrix.platform }})
+        if: matrix.os == 'windows'
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends cmake ninja-build zip ${{ matrix.apt_pkg }}
 
-      - name: Build eu-sqlite (${{ matrix.platform }})
+      - name: Build eu-sqlite (Linux ${{ matrix.platform }} in debian:bookworm, glibc <= 2.36)
+        if: matrix.os == 'linux'
         run: |
+          set -euo pipefail
           EXTRA_FLAGS=""
           if [ "${{ matrix.platform }}" = "linux-x86" ]; then
             EXTRA_FLAGS="-DCMAKE_C_FLAGS=-m32 -DCMAKE_SHARED_LINKER_FLAGS=-m32"
           fi
+          TRIPLET="${{ matrix.compiler }}"
+          TRIPLET="${TRIPLET%-gcc}"
+          docker run --rm \
+            -v "$PWD:/work" \
+            -w /work \
+            debian:bookworm \
+            bash -euo pipefail -c "
+              export DEBIAN_FRONTEND=noninteractive
+              apt-get update
+              apt-get install -y --no-install-recommends \
+                ca-certificates cmake ninja-build binutils ${{ matrix.apt_pkg }}
+              cmake -S c_src -B build/${{ matrix.platform }} -G Ninja \
+                -DCMAKE_BUILD_TYPE=Release \
+                -DCMAKE_SYSTEM_NAME='${{ matrix.system_name }}' \
+                -DCMAKE_SYSTEM_PROCESSOR='${{ matrix.processor }}' \
+                -DCMAKE_C_COMPILER='${{ matrix.compiler }}' \
+                -DEUSQLITE_BUILD_TESTS=OFF \
+                ${EXTRA_FLAGS}
+              cmake --build build/${{ matrix.platform }} -j2
+              '${{ matrix.strip_tool }}' --strip-unneeded build/${{ matrix.platform }}/${{ matrix.lib_file }}
+              ls -lh build/${{ matrix.platform }}/${{ matrix.lib_file }}
+              echo '=== Verifying GLIBC compatibility <= 2.36 (${{ matrix.platform }}) ==='
+              READELF=\$(command -v '${TRIPLET}-readelf' || command -v readelf)
+              MAX_GLIBC=\$(\"\$READELF\" --version-info build/${{ matrix.platform }}/${{ matrix.lib_file }} | grep -oE 'GLIBC_[0-9.]+' | sort -uV | tail -n1)
+              echo \"Max GLIBC required: \$MAX_GLIBC\"
+              HIGHEST=\$(printf '%s\nGLIBC_2.36\n' \"\$MAX_GLIBC\" | sort -V | tail -n1)
+              if [ \"\$HIGHEST\" != 'GLIBC_2.36' ]; then
+                echo \"ERROR: \${MAX_GLIBC} exceeds GLIBC_2.36 compatibility floor!\"
+                exit 1
+              fi
+            "
+
+      - name: Build eu-sqlite (Windows ${{ matrix.platform }})
+        if: matrix.os == 'windows'
+        run: |
           cmake -S c_src -B "build/${{ matrix.platform }}" -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_SYSTEM_NAME="${{ matrix.system_name }}" \
             -DCMAKE_SYSTEM_PROCESSOR="${{ matrix.processor }}" \
             -DCMAKE_C_COMPILER="${{ matrix.compiler }}" \
-            -DEUSQLITE_BUILD_TESTS=OFF \
-            $EXTRA_FLAGS
+            -DEUSQLITE_BUILD_TESTS=OFF
           cmake --build "build/${{ matrix.platform }}" -j2
           "${{ matrix.strip_tool }}" --strip-unneeded "build/${{ matrix.platform }}/${{ matrix.lib_file }}"
           ls -lh "build/${{ matrix.platform }}/${{ matrix.lib_file }}"
