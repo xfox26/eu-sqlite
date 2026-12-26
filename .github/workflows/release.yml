@@ -22,7 +22,7 @@ jobs:
             system_name: Linux
             processor: x86_64
             lib_file: libeusqlite.so
-            apt_pkg: gcc
+            apt_pkg: "gcc libc6-dev"
             ext: tar.gz
           - platform: linux-x86
             os: linux
