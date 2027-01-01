@@ -10,9 +10,9 @@ permissions:
   contents: read
 
 env:
-  TEU_TAG: v4.2.0-threaded.3
-  TEU_LINUX_X64_ASSET: threaded-euphoria-4.2.0-linux-x64-bbbd19a.tar.gz
-  TEU_WIN_X64_ASSET: threaded-euphoria-4.2.0-windows-x64-bbbd19a.zip
+  TEU_TAG: v1.0.0
+  TEU_LINUX_X64_ASSET: euphoriamt-1.0.0-linux-x64-*.tar.gz
+  TEU_WIN_X64_ASSET: euphoriamt-1.0.0-windows-x64-*.zip
 
 jobs:
   linux-x64:
@@ -58,18 +58,18 @@ jobs:
           TSAN_OPTIONS=halt_on_error=1:second_deadlock_stack=1 \
             setarch x86_64 -R ctest --test-dir build/linux-x64-tsan --output-on-failure
 
-      - name: Download Threaded Euphoria (Linux x64)
+      - name: Download Euphoria MT (Linux x64)
         run: |
           mkdir -p /tmp/teu
-          curl -fsSL "https://github.com/xfox26/threaded_euphoria/releases/download/${TEU_TAG}/${TEU_LINUX_X64_ASSET}" \
-            -o /tmp/teu.tar.gz
+          URL=$(curl -fsSL "https://api.github.com/repos/xfox26/EuphoriaMT/releases/tags/${TEU_TAG}" | python3 -c "import sys,json,fnmatch; d=json.load(sys.stdin); print(next(a['browser_download_url'] for a in d['assets'] if fnmatch.fnmatch(a['name'], '$TEU_LINUX_X64_ASSET')))")
+          curl -fsSL "$URL" -o /tmp/teu.tar.gz
           tar -xzf /tmp/teu.tar.gz -C /tmp/teu
           EUI_PATH=$(find /tmp/teu -type f -name eui | head -n1)
           EUA_PATH=$(find /tmp/teu -type f -name eu.a | head -n1)
           TEU_ROOT=$(dirname "$(dirname "$EUI_PATH")")
           echo "TEU_ROOT=$TEU_ROOT" >> "$GITHUB_ENV"
           echo "TEU_EUA=$EUA_PATH" >> "$GITHUB_ENV"
-          echo "Found Threaded Euphoria at $TEU_ROOT (eu.a: $EUA_PATH)"
+          echo "Found Euphoria MT at $TEU_ROOT (eu.a: $EUA_PATH)"
 
       - name: Run Euphoria test suites (eui & euc) & demos
         run: |
@@ -113,17 +113,20 @@ jobs:
             exit 1
           fi
 
-      - name: Download Threaded Euphoria (Windows x64)
+      - name: Download Euphoria MT (Windows x64)
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path "$env:RUNNER_TEMP\teu" | Out-Null
           $zip = "$env:RUNNER_TEMP\teu.zip"
-          Invoke-WebRequest -Uri "https://github.com/xfox26/threaded_euphoria/releases/download/$env:TEU_TAG/$env:TEU_WIN_X64_ASSET" -OutFile $zip
+          $rel = Invoke-RestMethod -Uri "https://api.github.com/repos/xfox26/EuphoriaMT/releases/tags/$env:TEU_TAG"
+          $asset = $rel.assets | Where-Object { $_.name -like $env:TEU_WIN_X64_ASSET } | Select-Object -First 1
+          if (-not $asset) { throw "Asset matching $env:TEU_WIN_X64_ASSET not found in $env:TEU_TAG" }
+          Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $zip
           Expand-Archive -Path $zip -DestinationPath "$env:RUNNER_TEMP\teu" -Force
           $eui = Get-ChildItem -Path "$env:RUNNER_TEMP\teu" -Recurse -Filter "eui.exe" | Select-Object -First 1
           $teuRoot = Split-Path (Split-Path $eui.FullName -Parent) -Parent
           "TEU_ROOT=$teuRoot" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
-          Write-Host "Found Threaded Euphoria at $teuRoot"
+          Write-Host "Found Euphoria MT at $teuRoot"
 
       - name: Run Euphoria test suites & demos (Windows eui.exe)
         shell: bash

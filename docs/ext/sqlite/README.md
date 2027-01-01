@@ -1,6 +1,6 @@
 # eu-sqlite
 
-Embedded relational database extension for **Threaded Euphoria**, built on the official **SQLite 3.55.0** amalgamation (Public Domain) with zero external runtime dependencies.
+Embedded relational database extension for **Euphoria MT**, built on the official **SQLite 3.55.0** amalgamation (Public Domain) with zero external runtime dependencies.
 
 ## Highlights
 
@@ -11,7 +11,7 @@ Embedded relational database extension for **Threaded Euphoria**, built on the o
 
 ## API Layers (Progressive Disclosure)
 
-`eu-sqlite` follows the Threaded Euphoria 2-layer design so simple scripts stay short while advanced and concurrent workloads have full control:
+`eu-sqlite` follows the Euphoria MT 2-layer design so simple scripts stay short while advanced and concurrent workloads have full control:
 
 | Layer | Include | Namespace | Purpose & Key Symbols |
 | :--- | :--- | :--- | :--- |

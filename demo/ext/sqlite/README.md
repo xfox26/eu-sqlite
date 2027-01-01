@@ -1,6 +1,6 @@
 # eu-sqlite Demos
 
-Progressive runnable examples demonstrating the two-layer **eu-sqlite** API on Threaded Euphoria.
+Progressive runnable examples demonstrating the two-layer **eu-sqlite** API on Euphoria MT.
 
 ## Running from a local clone
 

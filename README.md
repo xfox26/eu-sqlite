@@ -4,7 +4,7 @@
 [![Release](https://img.shields.io/github/v/release/xfox26/eu-sqlite?include_prereleases)](https://github.com/xfox26/eu-sqlite/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-Self-contained, multithread-safe embedded relational database extension for [Threaded Euphoria](https://github.com/xfox26/threaded_euphoria), powered by the official **SQLite `3.55.0`** amalgamation (Public Domain) with zero external runtime dependencies.
+Self-contained, multithread-safe embedded relational database extension for [Euphoria MT](https://github.com/xfox26/EuphoriaMT), powered by the official **SQLite `3.55.0`** amalgamation (Public Domain) with zero external runtime dependencies.
 
 ## Features
 
@@ -65,10 +65,10 @@ db_read_pool_shutdown(pool)
 
 ## Installation (Bundle)
 
-Download the archive matching your platform from [GitHub Releases](https://github.com/xfox26/eu-sqlite/releases), verify against `SHA256SUMS.txt`, and extract directly over your Threaded Euphoria root directory:
+Download the archive matching your platform from [GitHub Releases](https://github.com/xfox26/eu-sqlite/releases), verify against `SHA256SUMS.txt`, and extract directly over your Euphoria MT root directory:
 
 ```bash
-tar -xzf eu-sqlite-v0.1.0-linux-x64.tar.gz -C /path/to/threaded-euphoria/
+tar -xzf eu-sqlite-v0.1.0-linux-x64.tar.gz -C /path/to/euphoriamt/
 ```
 
 Archive layout:

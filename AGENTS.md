@@ -1,7 +1,7 @@
 # AGENTS.md — `eu-sqlite`
 
 ## Project Overview
-- **Package:** `eu-sqlite` (official extension for the **Threaded Euphoria Bundle**)
+- **Package:** `eu-sqlite` (official extension for the **Euphoria MT Bundle**)
 - **Underlying C Library:** SQLite 3.x official amalgamation (Public Domain, zero external dependencies)
 - **Targets:** `linux-x64`, `linux-x86`, `linux-arm64`, `linux-arm`, `windows-x64`, `windows-x86`
 

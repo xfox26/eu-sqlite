@@ -8,7 +8,7 @@ atom db = db_open(":memory:")
 -- 1. FTS5 full-text search
 db_exec(db, "CREATE VIRTUAL TABLE articles USING fts5(title, body);")
 db_exec(db, "INSERT INTO articles VALUES (?1, ?2)", {
-	"Threaded Euphoria", "Lightweight native threads, channels, and shared state."
+	"Euphoria MT", "Lightweight native threads, channels, and shared state."
 })
 db_exec(db, "INSERT INTO articles VALUES (?1, ?2)", {
 	"SQLite WAL Mode", "Concurrent readers alongside a dedicated writer actor."
